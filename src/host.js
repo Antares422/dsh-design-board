@@ -6,7 +6,7 @@ import guide from '../skills/design-board.md'
 import appleStyle from '../presets/apple/DESIGN.md'
 
 export const name = 'design-board'
-export const inject = ['skills', 'tools', 'webServer']
+export const inject = ['skills', 'tools', 'webServer', 'connection']
 
 const SOURCE_KIND = 'design-board'
 
@@ -62,17 +62,23 @@ export function apply(ctx) {
       if (bindings.get(session.id)) return
     }
   }
+  let admit
+  ctx.inject(['connection', 'connection.authentication'], (connectionCtx) => {
+    const connection = connectionCtx.get('connection')
+    if (typeof connection?.admit === 'function') admit = (request) => connection.admit(request)
+    return () => { admit = undefined }
+  })
   const withAdmission = (handler) => (req, res) => {
-    const connection = ctx.get('connection')
-    if (connection) {
-      if (typeof connection.admit === 'function') {
-        const admission = connection.admit(req)
-        if (admission && 'rejection' in admission) {
-          res.writeHead(admission.rejection)
-          res.end(admission.rejection === 401 ? 'unauthorized' : 'forbidden')
-          return
-        }
-      } else if (typeof connection.requestRejection === 'function') {
+    if (admit) {
+      const admission = admit(req)
+      if (admission && 'rejection' in admission) {
+        res.writeHead(admission.rejection)
+        res.end(admission.rejection === 401 ? 'unauthorized' : 'forbidden')
+        return
+      }
+    } else {
+      const connection = ctx.get('connection')
+      if (connection && typeof connection.requestRejection === 'function') {
         const status = connection.requestRejection(req)
         if (status) {
           res.writeHead(status)
