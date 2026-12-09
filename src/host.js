@@ -19,6 +19,11 @@ const hiddenMessage = (text) => Object.freeze({
 
 const text = (_args, value) => [{ type: 'text', text: value }]
 
+const writeRejection = (res, status) => {
+  res.writeHead(status, { 'Cache-Control': 'no-store' })
+  res.end(status === 401 ? 'unauthorized' : status === 503 ? 'authentication unavailable' : 'forbidden')
+}
+
 export function apply(ctx) {
   const runPreset = createPresetRunner(new URL('./presets/', import.meta.url))
   const store = createContextStore()
@@ -62,8 +67,10 @@ export function apply(ctx) {
       if (bindings.get(session.id)) return
     }
   }
+  // DSH 0.2.3 的 connection.admit 会读取嵌套服务 connection.authentication，需通过动态注入子上下文获取 def-site 代理；
+  // 0.2.3 路由层默认已做鉴权，旧版或注入未就绪前则回退到 connection.requestRejection。
   let admit
-  ctx.inject(['connection', 'connection.authentication'], (connectionCtx) => {
+  ctx.inject?.(['connection', 'connection.authentication'], (connectionCtx) => {
     const connection = connectionCtx.get('connection')
     if (typeof connection?.admit === 'function') admit = (request) => connection.admit(request)
     return () => { admit = undefined }
@@ -72,8 +79,7 @@ export function apply(ctx) {
     if (admit) {
       const admission = admit(req)
       if (admission && 'rejection' in admission) {
-        res.writeHead(admission.rejection)
-        res.end(admission.rejection === 401 ? 'unauthorized' : 'forbidden')
+        writeRejection(res, admission.rejection)
         return
       }
     } else {
@@ -81,8 +87,7 @@ export function apply(ctx) {
       if (connection && typeof connection.requestRejection === 'function') {
         const status = connection.requestRejection(req)
         if (status) {
-          res.writeHead(status)
-          res.end(status === 401 ? 'unauthorized' : 'forbidden')
+          writeRejection(res, status)
           return
         }
       }

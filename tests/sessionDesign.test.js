@@ -177,20 +177,32 @@ test('未绑定会话打开目录页，浏览不锁死会话，关标签重开�
   assert.match(boundHtml, /加载中/)
 })
 
+const createMockHostCtx = ({ get, on = () => {}, available = [] }) => {
+  const provided = new Set(available)
+  return {
+    get,
+    effect(fn) { fn() },
+    inject(deps, cb) {
+      if (provided.size === 0 || deps.every(dep => provided.has(dep))) return cb(this)
+      return () => {}
+    },
+    on,
+    skills: { register: () => () => {} },
+    tools: { register: () => () => {} },
+  }
+}
+
 test('host 侧自动认领当前会话的 present 与写入目录，忽略 subagent，并在下一步前附带 <design-board>', async () => {
   const hostMod = await import(new URL('../index.js', import.meta.url).href)
   const routes = new Map()
   const listeners = new Map()
-  const ctx = {
+  const ctx = createMockHostCtx({
     get(service) {
       if (service === 'webServer') return { register: ({ path, handler }) => { routes.set(path, handler); return () => {} } }
       return undefined
     },
-    effect(fn) { fn() },
     on(event, fn) { listeners.set(event, fn) },
-    skills: { register: () => () => {} },
-    tools: { register: () => () => {} },
-  }
+  })
   hostMod.apply(ctx)
 
   const getBinding = async (sessionId) => {
@@ -395,7 +407,7 @@ test('新会话（blank）绝不锁定设计目录，且残留锁定会被自动
   const storedHeaders = new Map([
     ['s-cold-active', { header: { id: 's-cold-active' } }],
   ])
-  hostMod.apply({
+  hostMod.apply(createMockHostCtx({
     get(service) {
       if (service === 'webServer') return { register: ({ path, handler: h }) => { routes.set(path, h); return () => {} } }
       if (service === 'sessions') return { get: id => liveSessions.get(id) }
@@ -403,11 +415,7 @@ test('新会话（blank）绝不锁定设计目录，且残留锁定会被自动
       if (service === 'sessionProjectionCache') return { cachedSnapshot: () => ({ values: { sessionListMetadata: { blank: false } } }) }
       return undefined
     },
-    effect(fn) { fn() },
-    on() {},
-    skills: { register: () => () => {} },
-    tools: { register: () => () => {} },
-  })
+  }))
   const postHostBinding = async (sessionId, boardPath) => {
     const r = Readable.from([JSON.stringify({ sessionId, boardPath })])
     r.method = 'POST'
@@ -426,38 +434,47 @@ test('HTTP 路由接入 DSH connection.admit / requestRejection 准入校验，�
   const hostMod = await import(new URL('../index.js', import.meta.url).href)
   const routes = new Map()
   let admitResult = { rejection: 403 }
-  hostMod.apply({
+  hostMod.apply(createMockHostCtx({
+    available: ['webServer', 'connection', 'connection.authentication'],
     get(service) {
       if (service === 'webServer') return { register: ({ path, handler }) => { routes.set(path, handler); return () => {} } }
       if (service === 'connection') return { admit: () => admitResult }
       return undefined
     },
-    effect(fn) { fn() },
-    on() {},
-    skills: { register: () => () => {} },
-    tools: { register: () => () => {} },
-  })
+  }))
 
   const hit = async (path, method, body) => {
     const req = Readable.from(body === undefined ? [] : [JSON.stringify(body)])
     req.method = method
     req.url = path
     let status = 0
+    let headers
     let out = ''
     await routes.get(path.split('?')[0])(req, {
-      writeHead(s) { status = s },
+      writeHead(s, h) { status = s; headers = h },
       end(c = '') { out += c },
     })
-    return { status, out }
+    return { status, headers, out }
   }
 
   // 403 跨站请求被拦截
-  assert.equal((await hit('/dsh-design-board/context', 'POST', { sessionId: 's1', text: 'evil' })).status, 403)
+  const denied = await hit('/dsh-design-board/context', 'POST', { sessionId: 's1', text: 'evil' })
+  assert.equal(denied.status, 403)
+  assert.equal(denied.out, 'forbidden')
+  assert.equal(denied.headers?.['Cache-Control'], 'no-store')
   assert.equal((await hit('/dsh-design-board/binding?sessionId=s1', 'GET')).status, 403)
 
   // 401 未认证请求被拦截
   admitResult = { rejection: 401 }
-  assert.equal((await hit('/dsh-design-board/context', 'POST', { sessionId: 's1', text: 'evil' })).status, 401)
+  const unauth = await hit('/dsh-design-board/context', 'POST', { sessionId: 's1', text: 'evil' })
+  assert.equal(unauth.status, 401)
+  assert.equal(unauth.out, 'unauthorized')
+
+  // 503 认证服务不可用
+  admitResult = { rejection: 503 }
+  const unavailable = await hit('/dsh-design-board/context', 'POST', { sessionId: 's1', text: 'evil' })
+  assert.equal(unavailable.status, 503)
+  assert.equal(unavailable.out, 'authentication unavailable')
 
   // 准入放行后正常响应
   admitResult = { peer: { principal: { kind: 'owner' } } }
@@ -466,20 +483,17 @@ test('HTTP 路由接入 DSH connection.admit / requestRejection 准入校验，�
   assert.equal(okBind.status, 200)
   assert.deepEqual(JSON.parse(okBind.out), { boardPath: null })
 
-  // 兼容旧版 DSH 的 requestRejection 降级路径
+  // 兼容旧版 DSH 的 requestRejection 降级路径（无 connection.authentication 服务时动态注入不激活）
   const legacyRoutes = new Map()
   let legacyRejection = 403
-  hostMod.apply({
+  hostMod.apply(createMockHostCtx({
+    available: ['webServer', 'connection'],
     get(service) {
       if (service === 'webServer') return { register: ({ path, handler }) => { legacyRoutes.set(path, handler); return () => {} } }
       if (service === 'connection') return { requestRejection: () => legacyRejection }
       return undefined
     },
-    effect(fn) { fn() },
-    on() {},
-    skills: { register: () => () => {} },
-    tools: { register: () => () => {} },
-  })
+  }))
   const req = Readable.from([])
   req.method = 'GET'
   req.url = '/dsh-design-board/binding?sessionId=s1'
