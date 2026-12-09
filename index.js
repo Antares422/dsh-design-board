@@ -290,7 +290,7 @@ var DESIGN_default = '# Design System Inspired by Apple\n\n> Category: Media & C
 
 // src/host.js
 var name = "design-board";
-var inject = ["skills", "tools", "webServer"];
+var inject = ["skills", "tools", "webServer", "connection"];
 var SOURCE_KIND = "design-board";
 var hiddenMessage = (text2) => Object.freeze({
   id: globalThis.crypto.randomUUID(),
@@ -299,6 +299,10 @@ var hiddenMessage = (text2) => Object.freeze({
   source: Object.freeze({ kind: SOURCE_KIND })
 });
 var text = (_args, value) => [{ type: "text", text: value }];
+var writeRejection = (res, status) => {
+  res.writeHead(status, { "Cache-Control": "no-store" });
+  res.end(status === 401 ? "unauthorized" : status === 503 ? "authentication unavailable" : "forbidden");
+};
 function apply(ctx) {
   const runPreset = createPresetRunner(new URL("./presets/", import.meta.url));
   const store = createContextStore();
@@ -345,21 +349,27 @@ function apply(ctx) {
       if (bindings.get(session.id)) return;
     }
   };
+  let admit;
+  ctx.inject?.(["connection", "connection.authentication"], (connectionCtx) => {
+    const connection = connectionCtx.get("connection");
+    if (typeof connection?.admit === "function") admit = (request) => connection.admit(request);
+    return () => {
+      admit = void 0;
+    };
+  });
   const withAdmission = (handler) => (req, res) => {
-    const connection = ctx.get("connection");
-    if (connection) {
-      if (typeof connection.admit === "function") {
-        const admission = connection.admit(req);
-        if (admission && "rejection" in admission) {
-          res.writeHead(admission.rejection);
-          res.end(admission.rejection === 401 ? "unauthorized" : "forbidden");
-          return;
-        }
-      } else if (typeof connection.requestRejection === "function") {
+    if (admit) {
+      const admission = admit(req);
+      if (admission && "rejection" in admission) {
+        writeRejection(res, admission.rejection);
+        return;
+      }
+    } else {
+      const connection = ctx.get("connection");
+      if (connection && typeof connection.requestRejection === "function") {
         const status = connection.requestRejection(req);
         if (status) {
-          res.writeHead(status);
-          res.end(status === 401 ? "unauthorized" : "forbidden");
+          writeRejection(res, status);
           return;
         }
       }
