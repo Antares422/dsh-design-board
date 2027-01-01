@@ -113,7 +113,7 @@ export async function renderHtml(html, width, height, { type = 'jpeg', pixelRati
     await Promise.race([doc.fonts?.ready ?? Promise.resolve(), new Promise(resolve => setTimeout(resolve, IMAGE_TIMEOUT))])
     await waitImages(doc)
     const options = { width, height, pixelRatio, cacheBust: true, backgroundColor: backgroundOf(doc) }
-    return type === 'png' ? toPng(doc.documentElement, options) : toJpeg(doc.documentElement, { ...options, quality: 0.95 })
+    return type === 'png' ? await toPng(doc.documentElement, options) : await toJpeg(doc.documentElement, { ...options, quality: 0.95 })
   } finally {
     frame.remove()
   }
