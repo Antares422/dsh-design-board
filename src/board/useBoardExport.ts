@@ -12,6 +12,7 @@ export function useBoardExport({boardPath}: BoardInput, {sizeOf, manifest, pageF
   const [toast, setToast] = useState('')
   const [exportOpen, setExportOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const busy = useRef(false)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const showToast = useCallback((text: string) => {
@@ -34,11 +35,12 @@ export function useBoardExport({boardPath}: BoardInput, {sizeOf, manifest, pageF
   }, [])
 
   const exportFrame = useCallback(async (frame: LoadedFrame, type: string, isolated?: HTMLIFrameElement | null) => {
-    if (exporting) return showToast('正在导出，请稍后再试')
+    if (busy.current) return showToast('正在导出，请稍后再试')
     if (type === 'html') {
       download(frame)
       return
     }
+    busy.current = true
     setExporting(true)
     try {
       const { width, height } = sizeOf(frame)
@@ -49,14 +51,16 @@ export function useBoardExport({boardPath}: BoardInput, {sizeOf, manifest, pageF
     } catch (error) {
       showToast(`导出失败：${String(error instanceof Error ? error.message : error)}`)
     } finally {
+      busy.current = false
       setExporting(false)
     }
-  }, [ask, download, exporting, showToast, sizeOf])
+  }, [ask, download, showToast, sizeOf])
 
   const exportImages = async (type: string, suffix: string) => {
     const { ready: readyList, message } = pageExport
-    if (exporting) return showToast('正在导出，请稍后再试')
+    if (busy.current) return showToast('正在导出，请稍后再试')
     if (!readyList.length) return showToast(message)
+    busy.current = true
     setExporting(true)
     try {
       if (type === 'html') {
@@ -86,6 +90,7 @@ export function useBoardExport({boardPath}: BoardInput, {sizeOf, manifest, pageF
     } catch (error) {
       showToast(`导出失败：${String(error instanceof Error ? error.message : error)}`)
     } finally {
+      busy.current = false
       setExporting(false)
     }
   }

@@ -58,3 +58,22 @@ test('沉浸导出拒绝同 id 画布回复，PNG 和 PDF 使用实时 DOM', asy
     assert.match(await page.evaluate(() => window.snapshots.shift()), /已点击/)
   }
 })
+
+test('同步连点只启动一次导出，失败释放锁后可重试', async t => {
+  const { page, enter } = await setup(t, { ready: [true] })
+  await enter()
+  await page.getByTitle('切换到深色').waitFor()
+  await page.evaluate(() => { window.failedSnapshots = [] })
+  await page.getByTitle('导出当前页').click()
+  await page.getByRole('button', { name: 'PNG', exact: true }).evaluate(button => {
+    button.click()
+    button.click()
+  })
+  await page.getByText(/^导出失败/).waitFor()
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  assert.equal(await page.evaluate(() => window.failedSnapshots.length), 1)
+  await page.evaluate(() => { window.failedSnapshots = null })
+  await page.getByTitle('导出当前页').click()
+  const png = await download(page, 'PNG')
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+})

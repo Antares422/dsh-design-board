@@ -89,6 +89,11 @@ async function setup(t, { binary = 'Uint8Array', clientCode = client, directory 
       changes: () => undefined,
     }
     addEventListener('message', event => {
+      if (window.failedSnapshots && event.data?.dsb === 'snapshot' && event.isTrusted) {
+        event.stopImmediatePropagation()
+        window.failedSnapshots.push(event.data.id)
+        dispatchEvent(new MessageEvent('message', { source: event.source, data: { ...event.data, html: '' } }))
+      }
       if (window.probes && event.data?.dsb === 'probed' && event.isTrusted) {
         event.stopImmediatePropagation()
         window.probes.push(event)
