@@ -5,14 +5,13 @@ const { buildSync } = require('esbuild')
 const { chromium } = require('playwright')
 
 const client = fs.readFileSync(process.env.DSB_CLIENT || path.join(__dirname, '../../client.js'))
-const host = directory => buildSync({
+const host = buildSync({
   stdin: { contents: `
     const React = require('react')
     const modules = { react: React, 'react-dom': require('react-dom'), 'react/jsx-runtime': require('react/jsx-runtime') }
     window.__ModuleLoader__ = { load: ({ factory }) => { window.plugin = factory(id => modules[id]) } }
     const root = require('react-dom/client').createRoot(document.getElementById('root'))
     window.mount = (Board, props) => root.render(React.createElement(Board, props))
-    ${directory ? "window.DirectoryPicker = require('../../src/Board.jsx').DirectoryPicker" : ''}
     window.unmount = () => root.unmount()
   `, resolveDir: __dirname },
   jsx: 'automatic', loader: { '.css': 'text' }, bundle: true, write: false, define: { 'process.env.NODE_ENV': '"production"' },
@@ -61,7 +60,7 @@ async function setup(t, { binary = 'Uint8Array', directory = false, ready = [tru
       if (url.pathname === '/') return route.fulfill({ contentType: 'text/html',
         body: '<!doctype html><body style="margin:0"><div id="root" style="height:100vh"></div><script src="/host.js"></script><script src="/client.js"></script>' })
       if (['/host.js', '/client.js'].includes(url.pathname)) return route.fulfill({
-        contentType: 'application/javascript', body: url.pathname === '/host.js' ? host(directory) : client,
+        contentType: 'application/javascript', body: url.pathname === '/host.js' ? host : client,
       })
       if (!['/dsh-design-board/context', '/dsh-design-board/binding'].includes(url.pathname)) external.push(url.href)
       return route.fulfill({ json: {} })
@@ -70,7 +69,7 @@ async function setup(t, { binary = 'Uint8Array', directory = false, ready = [tru
     return route.abort()
   })
   await page.goto('https://board.test')
-  await page.evaluate(({ binary, ready }) => {
+  await page.evaluate(({ binary, ready, directory }) => {
     const frames = ready.map((_, i) => ({ file: i + '.html', title: '方案 ' + i, width: 400, height: 320 }))
     const files = { 'board.json': JSON.stringify({ title: '中文画板', frames }) }
     frames.forEach(({ file }, i) => {
@@ -93,15 +92,14 @@ async function setup(t, { binary = 'Uint8Array', directory = false, ready = [tru
       remote: { workspaceFiles }, effect: fn => fn(), sidebarRightTabs: { register() {} },
       slots: { inject: (_, fn) => fn(), register: (slot, Board) => {
         const props = slot.inject('demo')
-        const open = path => window.mount(Board, {
-          ...props, useTabInfo: () => ({ tab: { contentId: 'dsh-resource://file/session/demo/' + path, actions: {} } }),
+        const mountAt = contentId => window.mount(Board, {
+          ...props,
+          useTabInfo: () => ({ tab: { contentId, actions: { openResource: url => mountAt(url), openTab: () => mountAt('sidebar://design-board') } } }),
         })
-        // Without a resource address Board currently opens a blank canvas. Exercise the picker separately.
-        if (window.DirectoryPicker) window.mount(window.DirectoryPicker, { ...props, open })
-        else open('design/demo/board.json')
+        mountAt(directory ? undefined : 'dsh-resource://file/session/demo/design/demo/board.json')
       } },
     })
-  }, { binary, ready })
+  }, { binary, ready, directory })
   const enter = async () => {
     if (directory) await page.getByText('中文画板', { exact: true }).click()
     await page.locator('strong[title="中文画板"]').waitFor()

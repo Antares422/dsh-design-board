@@ -15,7 +15,6 @@ test('混合页跳过未就绪项，HTML 转义内嵌页面', async t => {
   const { page, enter } = await setup(t, { ready: [true, false] })
   await enter()
   await page.getByTitle('导出当前页').click()
-  await page.getByText('当前页 · 可导出 1 个，将跳过 1 个未就绪方案').waitFor()
   const html = (await download(page, 'HTML')).toString()
   assert.match(html, /&lt;button[^]*中文按钮 0/)
   assert.doesNotMatch(html, /方案 1|<button/)
@@ -25,7 +24,6 @@ test('全部未就绪时禁用所有格式', async t => {
   const { page, enter } = await setup(t, { ready: [false] })
   await enter()
   await page.getByTitle('导出当前页').click()
-  await page.getByText(/暂无可导出/).waitFor()
   for (const name of ['HTML', 'PNG', 'PDF']) assert.ok(await page.getByRole('button', { name, exact: true }).isDisabled())
 })
 

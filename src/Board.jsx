@@ -1309,8 +1309,7 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
               {exportOpen && !immersiveFrame?.url && (
                 <>
                   <div style={{ position: 'fixed', inset: 0, zIndex: 19 }} onPointerDown={() => setExportOpen(false)} />
-                  <div style={{ ...FLOAT, position: 'absolute', right: 12, top: '100%', zIndex: 20, boxSizing: 'border-box', width: 260, maxWidth: 'calc(100% - 24px)', padding: 6 }}>
-                    <div role="status" style={{ fontSize: 12, color: FG2, padding: '4px 8px', whiteSpace: 'normal' }}>{pageExport.message}</div>
+                  <div style={{ ...FLOAT, position: 'absolute', right: 12, top: '100%', zIndex: 20, boxSizing: 'border-box', width: 120, maxWidth: 'calc(100% - 24px)', padding: 6 }}>
                     {['html', 'png', 'pdf'].map(type => (
                       <button key={type} type="button" disabled={!pageExport.ready.length} style={{ ...ICON_BUTTON, display: 'flex', boxSizing: 'border-box', width: '100%', minHeight: 36, height: 'auto', padding: '8px', justifyContent: 'flex-start', whiteSpace: 'normal', textAlign: 'left', lineHeight: 1.35, opacity: pageExport.ready.length ? 1 : 0.45, cursor: pageExport.ready.length ? 'pointer' : 'not-allowed' }}
                         onClick={() => { setExportOpen(false); exportImages(type, pageName) }}>{type.toUpperCase()}</button>
@@ -1487,7 +1486,7 @@ export function Board(props) {
   useEffect(() => {
     if (effectiveBoundPath && requestedPath && requestedPath !== effectiveBoundPath) open(effectiveBoundPath)
   }, [effectiveBoundPath, requestedPath, open])
-  const activePath = effectiveBoundPath || browsingPath || requestedPath
+  const activePath = effectiveBoundPath || browsingPath || requestedPath || null
   const boardPath = activePath === BLANK ? null : activePath
   const isBound = Boolean(effectiveBoundPath)
   const canBind = phase === 'active' && !isBound && Boolean(boardPath)

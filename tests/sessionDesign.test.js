@@ -157,7 +157,7 @@ test('未绑定会话打开目录页，浏览不锁死会话，关标签重开�
 
   // 未绑定会话首次打开：渲染设计目录页，方便新建或选择已有设计
   const unboundHtml = renderToStaticMarkup(React.createElement(Board, makeProps('s1')))
-  assert.match(unboundHtml, /设计目录/)
+  assert.match(unboundHtml, /<h1[^>]*>设计目录<\/h1>/)
   assert.equal(bindings.get('s1'), undefined)
 
   // 未绑定会话浏览某个 board.json：仅进入浏览态，不会写入永久绑定
