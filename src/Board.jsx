@@ -15,7 +15,7 @@ export { findHitSelection, intersectFramesWithMarquee } from './hit.js'
 import { hitSelections } from './erase.js'
 import { DEFAULT_SIZE, TITLE_HEIGHT, layoutFrames } from './layout.js'
 import { currentPageId, framesOnPage, notesOnPage } from './pages.js'
-import { buildHtmlGallery, buildPdf, dataUrlBytes, downloadBytes, downloadDataUrl, downloadText, exportName, frameImage } from './export.js'
+import { buildHtmlGallery, buildPdf, dataUrlBytes, downloadBytes, downloadDataUrl, downloadText, exportName, frameImage, pageExportPlan } from './export.js'
 import { fileAddress, pathOfAddress } from './paths.js'
 import { useFrames } from './useFrames.js'
 import { splitFrames } from './validate.js'
@@ -748,9 +748,7 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
   const shownPage = currentPageId(pageId, pages)
   const pageFrames = useMemo(() => framesOnPage(displayFrames, shownPage, pages), [displayFrames, shownPage, pages])
   const pageNotes = useMemo(() => notesOnPage(manifest.notes || [], shownPage, pages), [manifest.notes, shownPage, pages])
-  const pageRejected = useMemo(() => rejected.filter(f => pages.length === 0
-    ? true
-    : (f.page ?? pages[0]?.id) === shownPage), [rejected, pages, shownPage])
+  const pageExport = useMemo(() => pageExportPlan(pageFrames), [pageFrames])
   useEffect(() => { setSelections([]); setHover(null) }, [shownPage])
 
   const layoutKey = pageFrames.map(f => `${f.id}:${f.width}:${f.height}`).join('|')
@@ -864,8 +862,11 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
         return
       }
       if (d.dsb !== 'probed' && d.dsb !== 'listed' && d.dsb !== 'snapshot') return
-      const resolve = pending.current.get(d.id)
-      if (resolve) { pending.current.delete(d.id); resolve(d) }
+      const request = pending.current.get(d.id)
+      if (request && request.win === event.source) {
+        pending.current.delete(d.id)
+        request.resolve(d)
+      }
     }
     window.addEventListener('message', onMessage)
     return () => {
@@ -874,12 +875,11 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
     }
   }, [])
 
-  const ask = useCallback((frameId, message, timeout = 1500) => new Promise((resolve) => {
-    const win = iframes.current.get(frameId)?.contentWindow
+  const ask = useCallback((frameId, message, timeout = 1500, win = iframes.current.get(frameId)?.contentWindow) => new Promise((resolve) => {
     if (!win) { resolve(null); return }
     const id = ++seq.current
     const timer = setTimeout(() => { pending.current.delete(id); resolve(null) }, timeout)
-    pending.current.set(id, (reply) => { clearTimeout(timer); resolve(reply) })
+    pending.current.set(id, { win, resolve: (reply) => { clearTimeout(timer); resolve(reply) } })
     win.postMessage({ ...message, id }, '*')
   }), [])
 
@@ -1092,8 +1092,8 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }, [])
 
-  const exportFrame = useCallback(async (frame, type) => {
-    if (exporting) return
+  const exportFrame = useCallback(async (frame, type, isolated) => {
+    if (exporting) return showToast('正在导出，请稍后再试')
     if (type === 'html') {
       download(frame)
       return
@@ -1101,7 +1101,7 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
     setExporting(true)
     try {
       const { width, height } = sizeOf(frame)
-      const dataUrl = await frameImage(ask, frame.id, width, height, { type: type === 'pdf' ? 'jpeg' : 'png', pixelRatio: 2 })
+      const dataUrl = await frameImage(ask, frame, width, height, { type: type === 'pdf' ? 'jpeg' : 'png', iframes: iframes.current, isolated })
       if (type === 'png') downloadDataUrl(dataUrl, exportName(frame.title, '', 'png'))
       else downloadBytes(await buildPdf([{ jpeg: dataUrlBytes(dataUrl), width, height }]), exportName(frame.title, '', 'pdf'), 'application/pdf')
       showToast(`${type.toUpperCase()} 已导出`)
@@ -1110,7 +1110,7 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
     } finally {
       setExporting(false)
     }
-  }, [ask, download, exporting, showToast]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ask, download, exporting, showToast, sizeOf])
 
   const coversOf = useCallback(async (a, lists) => {
     const box = a.frameId && boxOf(a.frameId)
@@ -1130,9 +1130,10 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
     return buildFeedback({ board: manifest.title, frames: manifest.frames, selections, annotations: resolved, rejected })
   }, [annotations, coversOf, manifest.frames, manifest.title, selections, rejected])
 
-  const exportImages = useCallback(async (list, type, suffix) => {
-    const readyList = list.filter(f => f.url)
-    if (exporting || !readyList.length) return
+  const exportImages = async (type, suffix) => {
+    const { ready: readyList, message } = pageExport
+    if (exporting) return showToast('正在导出，请稍后再试')
+    if (!readyList.length) return showToast(message)
     setExporting(true)
     try {
       if (type === 'html') {
@@ -1150,7 +1151,7 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
         const frame = readyList[i]
         showToast(`正在导出 ${i + 1}/${readyList.length}…`)
         const { width, height } = sizeOf(frame)
-        const dataUrl = await frameImage(ask, frame.id, width, height, { type: type === 'png' ? 'png' : 'jpeg', pixelRatio: 2 })
+        const dataUrl = await frameImage(ask, frame, width, height, { type: type === 'png' ? 'png' : 'jpeg', iframes: iframes.current })
         if (type === 'png') downloadDataUrl(dataUrl, exportName(frame.title, '', 'png'))
         else pagesData.push({ jpeg: dataUrlBytes(dataUrl), width, height })
       }
@@ -1164,7 +1165,7 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
     } finally {
       setExporting(false)
     }
-  }, [ask, download, exporting, manifest.title, showToast]) // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   // 选中/标注/校验结果一变就把反馈块推给 Agent（防抖，不进输入框）；未绑定浏览态不推送，避免误污染会话上下文
   const synced = useRef(false)
@@ -1209,9 +1210,9 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
   }, [editing])
 
   const exitOrCancel = () => {
-    if (immersive) setImmersive(null)
+    if (exportOpen) setExportOpen(false)
+    else if (immersive) setImmersive(null)
     else if (pickerOpen) setPickerOpen(false)
-    else if (exportOpen) setExportOpen(false)
     else if (menuOpen) setMenuOpen(false)
     else if (editing) setEditing(null)
     else { setTool('select'); setSelections([]) }
@@ -1267,28 +1268,28 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
         onPointerDown={(e) => { if (!['TEXTAREA', 'INPUT'].includes(e.target.tagName)) e.currentTarget.focus({ preventScroll: true }) }}
         style={{ position: 'relative', height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', outline: 'none' }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', fontSize: 13, borderBottom: `1px solid ${BORDER}`, whiteSpace: 'nowrap' }}>
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', fontSize: 13, borderBottom: `1px solid ${BORDER}`, whiteSpace: 'nowrap' }}>
           {!isBound && onBack && (
             <button type="button" title="返回设计目录" aria-label="返回设计目录" style={{ ...ICON_BUTTON, flex: 'none' }} onClick={onBack}>
               <Icon name="back" size={16} />
             </button>
           )}
           <strong style={{ flex: '1 1 0', minWidth: 0, fontFamily: DISPLAY, fontWeight: 600, fontSize: 19, letterSpacing: '-0.015em', overflow: 'hidden', textOverflow: 'ellipsis' }} title={manifest.title}>{manifest.title}</strong>
-          {(pageFrames.length > 0 || pageRejected.length > 0) && (
-            <div style={{ position: 'relative', flex: 'none' }}>
+          {(boardPath || pageFrames.length > 0) && (
+            <div style={{ flex: 'none' }}>
               <button
                 type="button" title="导出当前页" disabled={exporting} className="dsb-topbar-pill" data-open={exportOpen ? 'true' : 'false'}
                 onMouseDown={(e) => e.preventDefault()} onClick={() => setExportOpen(o => !o)}
                 style={{ opacity: exporting ? 0.5 : 1 }}
               ><Icon name="download" size={15} />导出</button>
-              {exportOpen && (
+              {exportOpen && !immersiveFrame?.url && (
                 <>
                   <div style={{ position: 'fixed', inset: 0, zIndex: 19 }} onPointerDown={() => setExportOpen(false)} />
-                  <div style={{ ...FLOAT, position: 'absolute', right: 0, top: 38, zIndex: 20, boxSizing: 'border-box', width: 260, maxWidth: 'calc(100vw - 24px)', padding: 6 }}>
-                    <div style={{ fontSize: 12, color: FG2, padding: '4px 8px' }}>当前页 · {pageFrames.length} 个方案</div>
+                  <div style={{ ...FLOAT, position: 'absolute', right: 12, top: '100%', zIndex: 20, boxSizing: 'border-box', width: 260, maxWidth: 'calc(100% - 24px)', padding: 6 }}>
+                    <div role="status" style={{ fontSize: 12, color: FG2, padding: '4px 8px', whiteSpace: 'normal' }}>{pageExport.message}</div>
                     {['html', 'png', 'pdf'].map(type => (
-                      <button key={type} type="button" disabled={!pageFrames.length} style={{ ...ICON_BUTTON, display: 'flex', boxSizing: 'border-box', width: '100%', minHeight: 36, height: 'auto', padding: '8px', justifyContent: 'flex-start', whiteSpace: 'normal', textAlign: 'left', lineHeight: 1.35, opacity: pageFrames.length ? 1 : 0.45 }}
-                        onClick={() => { setExportOpen(false); if (pageFrames.length) exportImages(pageFrames, type, pageName) }}>{type.toUpperCase()}</button>
+                      <button key={type} type="button" disabled={!pageExport.ready.length} style={{ ...ICON_BUTTON, display: 'flex', boxSizing: 'border-box', width: '100%', minHeight: 36, height: 'auto', padding: '8px', justifyContent: 'flex-start', whiteSpace: 'normal', textAlign: 'left', lineHeight: 1.35, opacity: pageExport.ready.length ? 1 : 0.45, cursor: pageExport.ready.length ? 'pointer' : 'not-allowed' }}
+                        onClick={() => { setExportOpen(false); exportImages(type, pageName) }}>{type.toUpperCase()}</button>
                     ))}
                   </div>
                 </>
@@ -1340,8 +1341,6 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
 
           <CanvasMarqueeLayer marquee={canvasMarquee} />
 
-          {toast && <div style={{ ...DOCK, position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', padding: '6px 14px', fontSize: 13, zIndex: 12 }}>{toast}</div>}
-
           <ZoomControls rf={rf} />
 
           <div className="dsb-dock-shell" style={{ position: 'absolute', left: '50%', bottom: 16, transform: 'translateX(-50%)', zIndex: 10, display: 'flex', alignItems: 'center', padding: 4 }}>
@@ -1382,6 +1381,8 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
           )}
         </div>
 
+        {toast && !exportOpen && <div role="status" style={{ ...DOCK, position: 'absolute', top: 60, left: '50%', transform: 'translateX(-50%)', padding: '6px 14px', fontSize: 13, zIndex: 25, pointerEvents: 'none' }}>{toast}</div>}
+
         {immersiveFrame && immersiveFrame.url && (
           <div style={{ position: 'absolute', inset: 0, zIndex: 20, display: 'flex', flexDirection: 'column', background: CANVAS }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', fontSize: 13, borderBottom: `1px solid ${BORDER}` }}>
@@ -1411,7 +1412,7 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
                         <button
                           key={type} type="button" className="dsb-zoom-btn" onMouseDown={(e) => e.preventDefault()}
                           style={{ ...ICON_BUTTON, display: 'flex', width: '100%', justifyContent: 'flex-start', padding: '0 10px', height: 32, borderRadius: 8 }}
-                          onClick={() => { setExportOpen(false); exportFrame(immersiveFrame, type) }}
+                          onClick={() => { setExportOpen(false); exportFrame(immersiveFrame, type, immersiveRef.current) }}
                         >{type.toUpperCase()}</button>
                       ))}
                     </div>

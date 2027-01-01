@@ -1,6 +1,17 @@
 import { PDFDocument } from 'pdf-lib'
 import { toJpeg, toPng } from 'html-to-image'
 
+/** 菜单和执行共用同一份列表。校验未通过的占位帧仍保留在画布里，但没有 url。 */
+export function pageExportPlan(frames) {
+  const ready = frames.filter(frame => frame.url)
+  const skipped = frames.length - ready.length
+  let message = `当前页 · ${ready.length} 个方案`
+  if (!frames.length) message = '当前页没有方案，请先添加方案。'
+  else if (!ready.length) message = '暂无可导出的方案。请等待生成或优化完成，若一直未就绪请检查页面文件。'
+  else if (skipped) message = `当前页 · 可导出 ${ready.length} 个，将跳过 ${skipped} 个未就绪方案`
+  return { ready, message }
+}
+
 /** 文件名：去掉文件系统不认的字符，空标题用 design；suffix 如 2x。 */
 export function exportName(title, suffix, ext) {
   const base = String(title ?? '').replace(/[\\/:*?"<>|]/g, '-').trim() || 'design'
@@ -108,12 +119,21 @@ export async function renderHtml(html, width, height, { type = 'jpeg', pixelRati
   }
 }
 
-/** 向帧要一份渲染后的 DOM，再栅格化；ask 是看板与帧之间的 postMessage 请求函数。 */
-export async function frameImage(ask, frameId, width, height, { type = 'png', pixelRatio = 2 } = {}) {
-  const ratio = exportScale(width, height, pixelRatio)
-  const reply = await ask(frameId, { dsb: 'snapshot' }, LOAD_TIMEOUT)
+/** 单独查看与画布的 iframe 即使地址相同，交互后的 DOM 也可能不同。 */
+export async function snapshotHtml(ask, frame, iframes, isolated) {
+  const iframe = isolated === undefined ? iframes.get(frame.id) : isolated
+  if (!frame.url || iframe?.src !== frame.url || !iframe.contentWindow) {
+    throw new Error('方案已更新或未就绪，请加载完成后重新导出')
+  }
+  const reply = await ask(frame.id, { dsb: 'snapshot' }, LOAD_TIMEOUT, iframe.contentWindow)
   if (!reply?.html) throw new Error('没拿到页面内容，等页面加载完再试')
-  return renderHtml(reply.html, width, height, { type, pixelRatio: ratio })
+  return reply.html
+}
+
+export async function frameImage(ask, frame, width, height, { type = 'png', pixelRatio = 2, iframes, isolated } = {}) {
+  const ratio = exportScale(width, height, pixelRatio)
+  const html = await snapshotHtml(ask, frame, iframes, isolated)
+  return renderHtml(html, width, height, { type, pixelRatio: ratio })
 }
 
 export function downloadBytes(bytes, filename, type) {
