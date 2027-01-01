@@ -14,6 +14,9 @@ import type { BoardExport } from './useBoardExport.ts'
 import { Toolbar, type Controls } from './BoardChrome.tsx'
 
 const nodeTypes = { frame: FrameNode, note: NoteNode }
+const edges: never[] = []
+const proOptions = { hideAttribution: true }
+const panButtons = [1, 2]
 const noop = () => {}
 function CanvasMarqueeLayer({ marquee }: {marquee: Rect | null}) {
   const { x: vx, y: vy, zoom } = useViewport()
@@ -148,12 +151,12 @@ export function BoardCanvas({view, controls, selection, bridge, output, boxOf, c
     >
       {children}
       <ReactFlow
-        nodes={nodes} edges={[]} nodeTypes={nodeTypes}
+        nodes={nodes} edges={edges} nodeTypes={nodeTypes}
         nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} selectNodesOnDrag={false} onMoveEnd={saveViewport}
         // 不可拖/不可选的节点默认 pointer-events:none，帧上的选取覆盖层会收不到鼠标；挂个空回调让它恢复
         onNodeClick={noop}
-        panOnDrag={tool === 'hand' || tool === 'play' ? true : [1, 2]} panOnScroll zoomOnScroll={false} zoomOnPinch zoomOnDoubleClick={false}
-        minZoom={0.1} maxZoom={2} proOptions={{ hideAttribution: true }}
+        panOnDrag={tool === 'hand' || tool === 'play' ? true : panButtons} panOnScroll zoomOnScroll={false} zoomOnPinch zoomOnDoubleClick={false}
+        minZoom={0.1} maxZoom={2} proOptions={proOptions}
       >
         <Background gap={24} size={1.5} />
       </ReactFlow>

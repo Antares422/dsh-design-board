@@ -2,7 +2,7 @@ import { BLANK } from '../annotations/storage.ts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import flowCss from '@xyflow/react/dist/style.css'
-import { BoardContext } from '../canvas/context.ts'
+import { BoardContext, FrameContext, useFrameStore } from '../canvas/context.ts'
 import { buildPreset } from '../shared/feedback.ts'
 import { ErrorBoundary } from '../ui/components.tsx'
 import { PresetPicker, presetById, loadPreset, savePreset, boardPresetKey, sessionPresetKey, NONE } from '../presets/PresetPicker.tsx'
@@ -104,24 +104,27 @@ function BoardInner(input: BoardInput) {
     hoverAt, clearHover, pickAt, pickBox, download, exportFrame, eraseSelectionsAt, addAnnotation, saveNote, removeAnnotation, moveAnnotation,
   ])
 
+  const store = useFrameStore(context)
   if (state.status !== 'ready') return <div style={{ padding: 16, color: FG2 }}>加载中…</div>
 
   const immersiveFrame = immersive ? frameById.get(immersive) : undefined
 
   return (
     <BoardContext.Provider value={context}>
-      <div
-        ref={rootRef} className="dsb-root" tabIndex={-1} onKeyDown={onKeyDown}
-        onPointerDown={(e) => { if (!['TEXTAREA', 'INPUT'].includes((e.target as Element).tagName)) e.currentTarget.focus({ preventScroll: true }) }}
-        style={{ position: 'relative', height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', outline: 'none' }}
-      >
-        <Header input={input} view={view} controls={controls} output={output} immersiveFrame={immersiveFrame} currentPreset={currentPreset} />
-        <BoardCanvas view={view} controls={controls} selection={selection} bridge={bridge} output={output} boxOf={actions.boxOf}>
-          {pickerOpen && <ErrorBoundary fallback={null}><PresetPicker value={preset} onChange={choosePreset} onClose={() => setPickerOpen(false)} /></ErrorBoundary>}
-        </BoardCanvas>
-        {toast && !exportOpen && <div role="status" style={{ ...DOCK, position: 'absolute', top: 60, left: '50%', transform: 'translateX(-50%)', padding: '6px 14px', fontSize: 13, zIndex: 25, pointerEvents: 'none' }}>{toast}</div>}
-        {immersiveFrame?.url && <ImmersiveView immersiveFrame={immersiveFrame} bridge={bridge} output={output} />}
-      </div>
+      <FrameContext.Provider value={store}>
+        <div
+          ref={rootRef} className="dsb-root" tabIndex={-1} onKeyDown={onKeyDown}
+          onPointerDown={(e) => { if (!['TEXTAREA', 'INPUT'].includes((e.target as Element).tagName)) e.currentTarget.focus({ preventScroll: true }) }}
+          style={{ position: 'relative', height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', outline: 'none' }}
+        >
+          <Header input={input} view={view} controls={controls} output={output} immersiveFrame={immersiveFrame} currentPreset={currentPreset} />
+          <BoardCanvas view={view} controls={controls} selection={selection} bridge={bridge} output={output} boxOf={actions.boxOf}>
+            {pickerOpen && <ErrorBoundary fallback={null}><PresetPicker value={preset} onChange={choosePreset} onClose={() => setPickerOpen(false)} /></ErrorBoundary>}
+          </BoardCanvas>
+          {toast && !exportOpen && <div role="status" style={{ ...DOCK, position: 'absolute', top: 60, left: '50%', transform: 'translateX(-50%)', padding: '6px 14px', fontSize: 13, zIndex: 25, pointerEvents: 'none' }}>{toast}</div>}
+          {immersiveFrame?.url && <ImmersiveView immersiveFrame={immersiveFrame} bridge={bridge} output={output} />}
+        </div>
+      </FrameContext.Provider>
     </BoardContext.Provider>
   )
 }

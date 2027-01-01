@@ -30,7 +30,7 @@ async function launch() {
   }
 }
 
-async function setup(t, { binary = 'Uint8Array', directory = false, ready = [true, true] } = {}) {
+async function setup(t, { binary = 'Uint8Array', clientCode = client, directory = false, ready = [true, true] } = {}) {
   const browser = await launch()
   let page
   const errors = [], external = []
@@ -60,7 +60,7 @@ async function setup(t, { binary = 'Uint8Array', directory = false, ready = [tru
       if (url.pathname === '/') return route.fulfill({ contentType: 'text/html',
         body: '<!doctype html><body style="margin:0"><div id="root" style="height:100vh"></div><script src="/host.js"></script><script src="/client.js"></script>' })
       if (['/host.js', '/client.js'].includes(url.pathname)) return route.fulfill({
-        contentType: 'application/javascript', body: url.pathname === '/host.js' ? host : client,
+        contentType: 'application/javascript', body: url.pathname === '/host.js' ? host : clientCode,
       })
       if (!['/dsh-design-board/context', '/dsh-design-board/binding'].includes(url.pathname)) external.push(url.href)
       return route.fulfill({ json: {} })

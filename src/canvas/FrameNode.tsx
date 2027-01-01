@@ -1,6 +1,6 @@
 import type { Rect } from '../shared/model.ts'
 import { memo, useCallback, useRef, useState } from 'react'
-import { useBoard } from './context.ts'
+import { useFrame } from './context.ts'
 import { Icon } from '../ui/icons.tsx'
 import { FG2, FLOAT, ICON_BUTTON, SELECT, DISPLAY, tint } from '../ui/theme.ts'
 import { TITLE_HEIGHT } from './layout.ts'
@@ -11,7 +11,8 @@ const box = (rect: Rect, extra?: React.CSSProperties): React.CSSProperties => ({
 })
 
 export const FrameNode = memo(function FrameNode({ id }: {id: string}) {
-  const b = useBoard()
+  const { store, frame, tool, hover, selected, theme } = useFrame(id)
+  const b = store.actions
   const overlay = useRef<HTMLDivElement>(null)
   const [exportOpen, setExportOpen] = useState(false)
   const [marquee, setMarquee] = useState<Rect | null>(null)
@@ -22,15 +23,11 @@ export const FrameNode = memo(function FrameNode({ id }: {id: string}) {
     if (el) b.iframes.current.set(id, el)
     else b.iframes.current.delete(id)
   }, [b.iframes, id])
-  const frame = b.frameById.get(id)
   if (!frame) return null
 
   const { width, height } = b.sizeOf(frame)
-  const selecting = b.tool === 'select'
-  const playing = b.tool === 'play' // 交互模式：帧里的页面可以点、可以滚
-  const hover = selecting && b.hover && b.hover.frameId === id ? b.hover.el : null
-  const selected = b.selections.filter(s => s.frameId === id)
-  const theme = b.themeInfo[id]
+  const selecting = tool === 'select'
+  const playing = tool === 'play' // 交互模式：帧里的页面可以点、可以滚
 
   /** 鼠标位置 → 帧内坐标（画布缩放后按框的实际大小折算，限定在帧尺寸内）。 */
   const localPoint = (event: React.MouseEvent): [number, number] => {
@@ -115,7 +112,7 @@ export const FrameNode = memo(function FrameNode({ id }: {id: string}) {
       }}>
         <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{frame.title}</span>
         <button
-          type="button" className="dsb-zoom-btn" disabled={!ready || !theme?.supported} onMouseDown={keepFocus} onClick={() => b.toggleTheme(id)}
+          type="button" className="dsb-zoom-btn" disabled={!ready || !theme?.supported} onMouseDown={keepFocus} onClick={() => store.actions.toggleTheme(id)}
           title={!ready ? '生成完成后可用' : !theme ? '正在检测页面主题…' : theme.supported ? (theme.dark ? '切换到浅色' : '切换到深色') : '未提供深浅双主题'}
           style={{ ...ICON_BUTTON, width: 32, height: 32, opacity: ready && theme?.supported ? 1 : 0.32, cursor: ready && theme?.supported ? 'pointer' : 'default' }}
         ><Icon name={theme?.dark ? 'sun' : 'moon'} size={20} /></button>
@@ -140,7 +137,7 @@ export const FrameNode = memo(function FrameNode({ id }: {id: string}) {
                   <button
                     key={type} type="button" className="dsb-zoom-btn" onMouseDown={keepFocus}
                     style={{ ...ICON_BUTTON, display: 'flex', width: '100%', justifyContent: 'flex-start', padding: '0 10px', height: 32, borderRadius: 8 }}
-                    onClick={() => { setExportOpen(false); b.exportFrame(frame, type) }}
+                    onClick={() => { setExportOpen(false); store.actions.exportFrame(frame, type) }}
                   >{type.toUpperCase()}</button>
                 ))}
               </div>
@@ -177,7 +174,7 @@ export const FrameNode = memo(function FrameNode({ id }: {id: string}) {
           </div>
         )}
 
-        {hover && !marquee && <div style={box(hover.rect, { border: `1.5px solid ${SELECT}`, background: tint(SELECT, 8) })} />}
+        {selecting && hover && !marquee && <div style={box(hover.rect, { border: `1.5px solid ${SELECT}`, background: tint(SELECT, 8) })} />}
         {selected.map(s => (
           <div key={s.key} style={box(s.rect, { border: `2px solid ${SELECT}`, background: tint(SELECT, 14) })}>
             <span style={{
