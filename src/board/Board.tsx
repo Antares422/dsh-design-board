@@ -169,15 +169,13 @@ export function Board(props: BoardProps) {
   useEffect(() => {
     if (!effectiveBoundPath && activePath === null) {
       props.syncBoard?.('')
-      props.syncFeedback?.('')
     }
-  }, [effectiveBoundPath, activePath, props.syncBoard, props.syncFeedback])
+  }, [effectiveBoundPath, activePath, props.syncBoard])
   useEffect(() => () => {
     if (!boundRef.current) {
       props.syncBoard?.('')
-      props.syncFeedback?.('')
     }
-  }, [props.syncBoard, props.syncFeedback])
+  }, [props.syncBoard])
   const commitBind = useCallback(() => {
     if (!boardPath || phase !== 'active') return false
     if (props.bindDesign?.(boardPath) === false) return false

@@ -23,18 +23,32 @@ export default {
     const bound = new Map<string, Face>()
     const designBindings = createSessionDesignBindings()
     // 选择/标注/设计体系/绑定目录推给宿主，由宿主作为隐藏上下文注入；不碰输入框
-    const parts = new Map<string, Partial<Record<Part, string>>>()
+    type Queue = { parts: Partial<Record<Part, string>>; confirmed: string; dirty: boolean; tail: Promise<void> }
+    const queues = new Map<string, Queue>()
     const pushContext = (sessionId: string, key: Part, block: string) => {
-      const prev = parts.get(sessionId)
-      if ((prev?.[key] ?? '') === (block ?? '')) return Promise.resolve()
-      const next = { ...prev, [key]: block }
-      parts.set(sessionId, next)
-      return fetch('/dsh-design-board/context', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId, text: composeContext({ board: '', feedback: '', preset: '', ...next }) }),
-      }).catch(() => {})
+      const queue: Queue = queues.get(sessionId) ?? { parts: {}, confirmed: '', dirty: false, tail: Promise.resolve() }
+      queues.set(sessionId, queue)
+      queue.parts[key] = block
+      // A detached board must never leave feedback from the previous directory.
+      if (key === 'board' && !block) queue.parts.feedback = ''
+      const text = composeContext(queue.parts)
+      queue.tail = queue.tail.then(async () => {
+        if (!queue.dirty && queue.confirmed === text) return
+        queue.dirty = true
+        try {
+          const res = await fetch('/dsh-design-board/context', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId, text }),
+          })
+          if (res.ok) {
+            queue.confirmed = text
+            queue.dirty = false
+          }
+        } catch { /* Keep dirty so the next identical update retries. */ }
+      })
+      return queue.tail
     }
     const syncBindingToServer = (sessionId: string, boardPath: string) => fetch('/dsh-design-board/binding', {
       method: 'POST',
@@ -56,10 +70,7 @@ export default {
     const canBindSession = (sessionId: string) => sessionState(sessionId) === 'active'
     const clearSessionDesign = (sessionId: string) => {
       const had = designBindings.clear(sessionId)
-      if (had) {
-        pushContext(sessionId, 'board', '')
-        pushContext(sessionId, 'feedback', '')
-      }
+      if (had) pushContext(sessionId, 'board', '')
       return had
     }
     const commitSessionDesign = (sessionId: string, path: string) => {

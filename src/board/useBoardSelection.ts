@@ -177,8 +177,7 @@ export function useBoardSelection({isBound, boardPath, syncFeedback, syncBoard}:
   }, [isBound, boardPath, selections, annotations, state.status, rejectedKey])
 
   useEffect(() => {
-    if (boardPath) syncBoard?.(buildBoardBinding(boardPath))
-    else syncBoard?.('')
+    syncBoard?.(isBound && boardPath ? buildBoardBinding(boardPath) : '')
   }, [isBound, boardPath])
   return { boxOf, hoverAt, clearHover, pickAt, pickBox, eraseSelectionsAt, addAnnotation, saveNote, removeAnnotation, moveAnnotation }
 }
