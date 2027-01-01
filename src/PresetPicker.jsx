@@ -213,7 +213,7 @@ export function PresetPicker({ value, onChange, onClose }) {
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return presets.filter(p => (category === ALL || p.category === category) && (!q || `${p.name} ${p.category} ${p.description}`.toLowerCase().includes(q)))
+    return presets.filter(p => (category === ALL || p.category === category) && (!q || `${p.id} ${p.name} ${p.category} ${p.description}`.toLowerCase().includes(q)))
   }, [query, category])
   const focus = focusId ? byId.get(focusId) ?? null : null
   const apply = (id) => { onChange(id); onClose() }
