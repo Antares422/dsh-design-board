@@ -53,8 +53,9 @@ test('DSH engine, public exports and persisted identifiers are stable', () => {
     '.': './index.js', './client': './client.js', './package.json': './package.json',
     './locale/*.json': './locale/*.json', './icon': './icon.svg',
   })
-  for (const key of ['dsb:annotations:', 'dsb:preset:board:', 'dsb:preset:session:', 'dsb:viewport:',
-    'design-board:session:', 'dsb:eraser-radius', '(blank)', '__none__']) assert.ok(client.includes(key), key)
+  for (const key of ['dsb:annotations:', 'dsb:preset:board:', 'dsb:preset:session:',
+    'design-board:session:', 'dsb:eraser-radius', '(blank)', '__none__']) assert.ok(client.includes(JSON.stringify(key)), key)
+  assert.ok(client.includes('`dsb:viewport:${'), 'viewport prefix')
 })
 
 test('npm pack includes runtime assets and excludes source, fixtures and build tools', () => {
