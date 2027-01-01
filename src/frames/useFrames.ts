@@ -1,13 +1,13 @@
 import type { Files } from '../contracts.ts'
 import type { LoadedFrame, Manifest } from '../shared/model.ts'
-import { decodeText, readText } from './readText.ts'
+import { readText } from './readText.ts'
 import { useEffect, useRef, useState } from 'react'
 import { dirOf } from '../shared/paths.ts'
 import { normalizeManifest, manifestFromListing, fillFromHtml } from './manifest.ts'
 import { withFrameScripts } from '../canvas/frameScript.ts'
 import { validateFrame } from './validate.ts'
 
-type Cached = {html: string; url: string}
+type Cached = {html: string; url: string; issues: LoadedFrame['issues']}
 type State = {status: 'loading' | 'ready'; manifest?: Manifest; frames?: LoadedFrame[]; count?: number; watchError?: string; warning?: string}
 
 /** 变更后等多久再重读：Agent 连写几个文件时合并成一次刷新。 */
@@ -48,6 +48,7 @@ const BLANK_STATE: State = { status: 'ready', manifest: { title: '设计画布',
 export function useFrames({ boardPath, readBytes, list, watchDir, onChanged }: Files & {boardPath: string | null; onChanged(ids: string[]): void}) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [tick, setTick] = useState(0)
+  const lastManifest = useRef<Manifest | null>(null)
   const cache = useRef(new Map<string, Cached>())
   const onChangedRef = useRef(onChanged)
   onChangedRef.current = onChanged
@@ -129,21 +130,22 @@ export function useFrames({ boardPath, readBytes, list, watchDir, onChanged }: F
     ;(async () => {
       try {
         const dir = dirOf(boardPath)
-        // 没有 board.json（Agent 还没写或不写）或写到一半解析失败时，按目录里的 html 自动成帧照常显示
-        const raw = await readBytes(boardPath, signal)
         let manifest: Manifest
-        if (raw.ok) {
-          try {
-            manifest = normalizeManifest(JSON.parse(await decodeText(raw.value.data, signal)))
-          } catch {
-            if (signal.aborted) return
+        let fromFile = false
+        try {
+          manifest = normalizeManifest(JSON.parse(await readText(readBytes, boardPath, signal)))
+          fromFile = true
+        } catch {
+          if (signal.aborted) return
+          // 已读到有效清单时保留其帧 ID 和页面。首次打开坏清单或旧目录仍按 HTML 认领。
+          if (lastManifest.current) manifest = { ...lastManifest.current }
+          else {
             const listed = await list(dir, signal)
-            manifest = manifestFromListing(dir, listed.ok ? listed.value.entries : [])
+            if (!listed.ok) throw new Error('目录暂时不可读')
+            manifest = manifestFromListing(dir, listed.value.entries)
           }
-        } else {
-          const listed = await list(dir, signal)
-          manifest = manifestFromListing(dir, listed.ok ? listed.value.entries : [])
         }
+        if (signal.aborted) return
         const wanted = [...new Set([...baseWatchDirs(boardPath), ...manifest.frames.map(f => dirOf(dir + '/' + f.file))])]
         setDirs(prev => (prev.join('|') === wanted.join('|') ? prev : wanted))
         const loaded = await Promise.all(manifest.frames.map(async (f): Promise<LoadedFrame> => {
@@ -156,6 +158,7 @@ export function useFrames({ boardPath, readBytes, list, watchDir, onChanged }: F
         // 自动成帧的标题/尺寸读完页面才知道，回写到清单里（反馈文字用的是清单）
         manifest.frames = loaded.map(({ html, error, issues, ...frame }) => frame)
 
+        if (fromFile) lastManifest.current = manifest
         const next = new Map<string, Cached>()
         const changed: string[] = []
         const frames = loaded.map(f => {
@@ -165,7 +168,7 @@ export function useFrames({ boardPath, readBytes, list, watchDir, onChanged }: F
           if (f.html === undefined) return f
           if (prev && prev.html === f.html) { next.set(f.id, prev); return { ...f, url: prev.url } }
           const url = URL.createObjectURL(new Blob([withFrameScripts(f.html)], { type: 'text/html' }))
-          next.set(f.id, { html: f.html, url })
+          next.set(f.id, { html: f.html, url, issues: f.issues })
           if (prev) { changed.push(f.id); revokeLater(prev.url) }
           return { ...f, url }
         })

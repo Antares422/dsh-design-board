@@ -77,11 +77,13 @@ async function setup(t, { binary = 'Uint8Array', directory = false, ready = [tru
         [data-theme="dark"]{background:#222;color:white}button{width:160px;height:90px}
         </style></head><body><button onclick="this.textContent='已点击'">中文按钮 ${i}</button></body></html>` : '<p>尚未生成</p>'
     })
+    window.boardFiles = files
     const workspaceFiles = {
       list: async (_, { path }) => ({ ok: true, value: { entries: path === '/work/design'
         ? [{ name: 'demo', type: 'directory' }] : Object.keys(files).map(name => ({ name, type: 'file' })) } }),
       readBytes: async (_, { path }) => {
         const text = files[path.split('/').pop()]
+        if (text === undefined) return { ok: false, error: { code: 'missing' } }
         return { ok: true, value: { data: binary === 'Blob' ? new Blob([text]) : new TextEncoder().encode(text) } }
       },
       changes: () => undefined,
