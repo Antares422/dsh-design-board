@@ -3,7 +3,7 @@
 [![CI](https://github.com/Antares422/dsh-design-board/actions/workflows/ci.yml/badge.svg)](https://github.com/Antares422/dsh-design-board/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-design-board?color=0071e3)](https://www.npmjs.com/package/dsh-design-board)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1d1d1f.svg)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%3E%3D0.2.0--0%20%3C0.3.0-0071e3.svg)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH](https://img.shields.io/badge/DSH-0.2.x%20%E2%80%93%200.4.x-0071e3.svg)](https://github.com/deepseek-ai/deepseek-harness)
 
 [中文](README.md) | English
 

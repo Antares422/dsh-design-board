@@ -48,7 +48,7 @@ export function isDesignBoardSkillRead(exec) {
 export function boardPathOfDesignFile(filePath, cwd) {
   if (typeof filePath !== 'string' || !filePath.trim()) return undefined
   let rel = normalizeSlashes(filePath.trim())
-  if (rel.startsWith('/')) {
+  if (/^(?:[A-Za-z]:)?\//.test(rel)) {
     if (typeof cwd !== 'string' || !cwd.trim()) return undefined
     const root = stripMacPrivate(normalizeSlashes(cwd.trim()))
     const target = stripMacPrivate(rel)
@@ -64,7 +64,7 @@ export function boardPathOfDesignFile(filePath, cwd) {
 }
 
 /** 从写入类工具调用提取目标设计看板路径；读取类或无关路径返回 undefined。 */
-export function extractToolDesignPath(exec) {
+export function extractToolDesignPath(exec, cwd = exec?.agent?.session?.header?.cwd) {
   if (!exec || typeof exec !== 'object') return undefined
   let args = exec.arguments
   if (typeof args === 'string') {
@@ -75,7 +75,7 @@ export function extractToolDesignPath(exec) {
   if (exec.name === 'write' || exec.name === 'edit') rawPath = args.file_path
   else if (exec.name === 'str_replace_editor' && args.command && args.command !== 'view') rawPath = args.path
   if (typeof rawPath !== 'string') return undefined
-  return boardPathOfDesignFile(rawPath, exec.agent?.session?.header?.cwd)
+  return boardPathOfDesignFile(rawPath, cwd)
 }
 
 const defaultStorage = () => {

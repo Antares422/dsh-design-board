@@ -16,7 +16,7 @@ import { hitSelections } from './erase.js'
 import { DEFAULT_SIZE, TITLE_HEIGHT, layoutFrames } from './layout.js'
 import { currentPageId, framesOnPage, notesOnPage } from './pages.js'
 import { buildHtmlGallery, buildPdf, dataUrlBytes, downloadBytes, downloadDataUrl, downloadText, exportName, frameImage, pageExportPlan } from './export.js'
-import { fileAddress, pathOfAddress } from './paths.js'
+import { fileAddress, parseFileAddress } from './paths.js'
 import { useFrames } from './useFrames.js'
 import { splitFrames } from './validate.js'
 import { scanDesignDirs } from './scan.js'
@@ -1443,7 +1443,8 @@ export function Board(props) {
     summaryBlank,
     fallbackBlank: Boolean(props.isBlankSession?.()),
   })
-  const requestedPath = (tab.contentId && pathOfAddress(tab.contentId)) || null
+  const { path: requestedPath, hostId } = parseFileAddress(tab.contentId) ?? {}
+  const files = useMemo(() => hostId && props.filesForHost?.(hostId), [hostId, props.filesForHost]) || props
   const [boundPath, setBoundPath] = useState(() => props.getDesignPath?.() || null)
   const [browsingPath, setBrowsingPath] = useState(null)
   useEffect(() => {
@@ -1458,7 +1459,7 @@ export function Board(props) {
   }, [phase, boundPath, props.clearDesign, props.getDesignPath, props.sessionId])
   useEffect(() => { setBrowsingPath(null) }, [props.sessionId])
   const effectiveBoundPath = phase === 'blank' ? null : boundPath
-  const open = useCallback((path) => tab.actions.openResource(fileAddress(props.sessionId, path), { replaceTab: true }), [tab.actions, props.sessionId])
+  const open = useCallback((path) => tab.actions.openResource(fileAddress(props.sessionId, path, hostId || props.executionHostId?.()), { replaceTab: true }), [tab.actions, props.sessionId, hostId, props.executionHostId])
   useEffect(() => {
     if (effectiveBoundPath && requestedPath && requestedPath !== effectiveBoundPath) open(effectiveBoundPath)
   }, [effectiveBoundPath, requestedPath, open])
@@ -1498,8 +1499,8 @@ export function Board(props) {
         <DirectoryPicker
           sessionId={props.sessionId}
           syncPreset={props.syncPreset}
-          list={props.list}
-          readBytes={props.readBytes}
+          list={files.list}
+          readBytes={files.readBytes}
           open={setBrowsingPath}
           onSelect={setBrowsingPath}
           onCreateNew={() => setBrowsingPath(BLANK)}
@@ -1517,9 +1518,9 @@ export function Board(props) {
           isBound={isBound}
           onBack={isBound ? undefined : backToDirs}
           onCommitBind={canBind ? commitBind : undefined}
-          readBytes={props.readBytes}
-          list={props.list}
-          watchDir={props.watchDir}
+          readBytes={files.readBytes}
+          list={files.list}
+          watchDir={files.watchDir}
           syncBoard={props.syncBoard}
           syncFeedback={props.syncFeedback}
           syncPreset={props.syncPreset}

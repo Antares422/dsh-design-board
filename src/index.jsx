@@ -6,7 +6,7 @@ import { Board } from './Board.jsx'
 import { Icon } from './icons.jsx'
 import { buildBoardBinding } from './feedback.js'
 import { composeContext } from './hiddenContext.js'
-import { fileAddress, pathOfAddress } from './paths.js'
+import { fileAddress, pathOfAddress, workspaceLocation } from './paths.js'
 import { createSessionDesignBindings } from './sessionDesign.js'
 
 const TAB_ID = 'dsh-design-board'
@@ -68,14 +68,41 @@ export default {
       }
       return accepted
     }
+    // 0.4 的 Cordis 会将 inject 中的旧点号键规范化。0.2/0.3 只提供点号键。
+    const usesLocations = !!ctx.get?.('remote:workspaceFiles')
+    const openSession = sessionId => usesLocations ? getSessions()?.binding?.(sessionId)?.session : undefined
+    const projection = (session, key) => session?.projections?.faceOf?.(key)?.getSnapshot?.()
+    const executionHost = sessionId => projection(openSession(sessionId), 'workingDirectoryHost')
     const bindSession = (sessionId) => {
       let face = bound.get(sessionId)
       if (!face) {
+        const filesForHost = hostId => {
+          const location = path => {
+            if (!usesLocations) return path
+            const session = openSession(sessionId)
+            const host = projection(session, 'workingDirectoryHost')
+            const row = getSessions()?.list?.getSnapshot?.()?.byId?.[sessionId]
+            const cwd = host?.cwd ?? projection(session, 'workingDirectory')
+              ?? row?.projectionValues?.workingDirectory ?? session?.getSnapshot?.()?.cwd ?? row?.cwd
+            if (hostId && hostId !== host?.id) throw new Error('设计文件不在当前执行主机')
+            return workspaceLocation(path, cwd, host?.id)
+          }
+          return {
+            list: async (path, signal) => ctx.remote.workspaceFiles.list(sessionId, location(path), signal),
+            readBytes: async (path, signal) => ctx.remote.workspaceFiles.readBytes(sessionId, location(path), {}, signal),
+            watchDir: (path, signal) => {
+              let target
+              try { target = location(path) } catch { return }
+              // 远程执行主机不支持 changes，沿用 useFrames 的轮询。
+              if (!target.hostId) return ctx.remote.workspaceFiles.changes(sessionId, target, signal)
+            },
+          }
+        }
         face = {
           sessionId,
-          list: (path, signal) => ctx.remote.workspaceFiles.list(sessionId, path, signal),
-          readBytes: (path, signal) => ctx.remote.workspaceFiles.readBytes(sessionId, path, {}, signal),
-          watchDir: (path, signal) => ctx.remote.workspaceFiles.changes(sessionId, path, signal),
+          filesForHost,
+          ...filesForHost(),
+          executionHostId: () => executionHost(sessionId)?.id,
           syncBoard: (block) => pushContext(sessionId, 'board', block),
           syncFeedback: (block) => pushContext(sessionId, 'feedback', block),
           syncPreset: (block) => pushContext(sessionId, 'preset', block),
@@ -139,7 +166,7 @@ export default {
             pushContext(sessionId, 'board', buildBoardBinding(data.boardPath))
             const hasDesignTab = (ctx.sidebarRight.tabsIn?.(sessionId) || []).some(t => t.kind === TAB_ID_KIND)
             if (!hasDesignTab) {
-              ctx.sidebarRight.openResource(fileAddress(sessionId, data.boardPath), { kind: TAB_ID_KIND })
+              ctx.sidebarRight.openResource(fileAddress(sessionId, data.boardPath, executionHost(sessionId)?.id), { kind: TAB_ID_KIND })
             }
             cleanup()
           } catch { /* 下一轮重试 */ } finally { polling = false }

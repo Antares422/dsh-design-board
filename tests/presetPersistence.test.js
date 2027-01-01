@@ -1,13 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
 let boardModulePromise
 function loadBoardModule() {
   if (!boardModulePromise) {
     boardModulePromise = build({
-      entryPoints: [new URL('../src/Board.jsx', import.meta.url).pathname],
+      entryPoints: [fileURLToPath(new URL('../src/Board.jsx', import.meta.url))],
       bundle: true,
       write: false,
       format: 'cjs',

@@ -34,7 +34,9 @@ export function apply(ctx) {
     if (!sessions) return false
     const live = sessions.get?.(sessionId)
     if (live) {
-      const meta = ctx.get('sessionProjections')?.cachedSnapshot?.(live)?.values?.sessionListMetadata
+      const projections = ctx.get('sessionProjections')
+      const meta = (projections?.getProjections?.(live, ['sessionListMetadata'])
+        ?? projections?.cachedSnapshot?.(live))?.values?.sessionListMetadata
       if (typeof meta?.blank === 'boolean') return meta.blank
       if (typeof live.snapshotEvents === 'function') {
         return !live.snapshotEvents().some(e => e?.type === 'turn/start' || e?.type === 'user/message')
@@ -45,7 +47,8 @@ export function apply(ctx) {
     if (!persistence) return false
     const stored = await persistence.stat?.(sessionId)
     if (!stored?.header) return true
-    const meta = ctx.get('sessionProjectionCache')?.cachedSnapshot?.(stored.header)?.values?.sessionListMetadata
+    const meta = (ctx.get('sessionProjections')?.getProjectionsFromCache?.(stored.header, ['sessionListMetadata'])
+      ?? ctx.get('sessionProjectionCache')?.cachedSnapshot?.(stored.header))?.values?.sessionListMetadata
     return meta?.blank === true
   }
   const claimDesign = (sessionId, boardPath) => {
@@ -53,10 +56,14 @@ export function apply(ctx) {
     const before = bindings.get(sessionId)
     if (bindings.bind(sessionId, boardPath) && !before) onBind(sessionId, bindings.get(sessionId))
   }
+  const sessionCwd = session => {
+    const directory = ctx.get('workingDirectory')
+    return directory?.host?.(session)?.cwd ?? directory?.get?.(session) ?? session.header?.cwd
+  }
   const claimPresentedFiles = (session, files) => {
     if (!session?.id || session.header?.origin === 'subagent' || bindings.get(session.id) || !Array.isArray(files)) return
     for (const file of files) {
-      const boardPath = boardPathOfDesignFile(file?.path, session.header?.cwd)
+      const boardPath = boardPathOfDesignFile(file?.path, sessionCwd(session))
       if (boardPath) { claimDesign(session.id, boardPath); return }
     }
   }
@@ -123,7 +130,7 @@ export function apply(ctx) {
       if (target) claimDesign(sid, target)
       return
     }
-    const boardPath = extractToolDesignPath(exec)
+    const boardPath = extractToolDesignPath(exec, sessionCwd(exec.agent.session))
     if (boardPath) claimDesign(sid, boardPath)
   })
   // 看板的选择/标注/设计体系在下一步前追加成隐藏消息：聊天里不显示，也不进输入框

@@ -146,7 +146,7 @@ function isDesignBoardSkillRead(exec) {
 function boardPathOfDesignFile(filePath, cwd) {
   if (typeof filePath !== "string" || !filePath.trim()) return void 0;
   let rel = normalizeSlashes(filePath.trim());
-  if (rel.startsWith("/")) {
+  if (/^(?:[A-Za-z]:)?\//.test(rel)) {
     if (typeof cwd !== "string" || !cwd.trim()) return void 0;
     const root = stripMacPrivate(normalizeSlashes(cwd.trim()));
     const target = stripMacPrivate(rel);
@@ -160,7 +160,7 @@ function boardPathOfDesignFile(filePath, cwd) {
   if (parts[2] !== "board.json" && !DESIGN_FILE.test(parts[2])) return void 0;
   return `design/${parts[1]}/board.json`;
 }
-function extractToolDesignPath(exec) {
+function extractToolDesignPath(exec, cwd = exec?.agent?.session?.header?.cwd) {
   if (!exec || typeof exec !== "object") return void 0;
   let args = exec.arguments;
   if (typeof args === "string") {
@@ -175,7 +175,7 @@ function extractToolDesignPath(exec) {
   if (exec.name === "write" || exec.name === "edit") rawPath = args.file_path;
   else if (exec.name === "str_replace_editor" && args.command && args.command !== "view") rawPath = args.path;
   if (typeof rawPath !== "string") return void 0;
-  return boardPathOfDesignFile(rawPath, exec.agent?.session?.header?.cwd);
+  return boardPathOfDesignFile(rawPath, cwd);
 }
 var defaultStorage = () => {
   try {
@@ -313,7 +313,8 @@ function apply(ctx) {
     if (!sessions) return false;
     const live = sessions.get?.(sessionId);
     if (live) {
-      const meta2 = ctx.get("sessionProjections")?.cachedSnapshot?.(live)?.values?.sessionListMetadata;
+      const projections = ctx.get("sessionProjections");
+      const meta2 = (projections?.getProjections?.(live, ["sessionListMetadata"]) ?? projections?.cachedSnapshot?.(live))?.values?.sessionListMetadata;
       if (typeof meta2?.blank === "boolean") return meta2.blank;
       if (typeof live.snapshotEvents === "function") {
         return !live.snapshotEvents().some((e) => e?.type === "turn/start" || e?.type === "user/message");
@@ -324,7 +325,7 @@ function apply(ctx) {
     if (!persistence) return false;
     const stored = await persistence.stat?.(sessionId);
     if (!stored?.header) return true;
-    const meta = ctx.get("sessionProjectionCache")?.cachedSnapshot?.(stored.header)?.values?.sessionListMetadata;
+    const meta = (ctx.get("sessionProjections")?.getProjectionsFromCache?.(stored.header, ["sessionListMetadata"]) ?? ctx.get("sessionProjectionCache")?.cachedSnapshot?.(stored.header))?.values?.sessionListMetadata;
     return meta?.blank === true;
   };
   const claimDesign = (sessionId, boardPath) => {
@@ -332,10 +333,14 @@ function apply(ctx) {
     const before = bindings.get(sessionId);
     if (bindings.bind(sessionId, boardPath) && !before) onBind(sessionId, bindings.get(sessionId));
   };
+  const sessionCwd = (session) => {
+    const directory = ctx.get("workingDirectory");
+    return directory?.host?.(session)?.cwd ?? directory?.get?.(session) ?? session.header?.cwd;
+  };
   const claimPresentedFiles = (session, files) => {
     if (!session?.id || session.header?.origin === "subagent" || bindings.get(session.id) || !Array.isArray(files)) return;
     for (const file of files) {
-      const boardPath = boardPathOfDesignFile(file?.path, session.header?.cwd);
+      const boardPath = boardPathOfDesignFile(file?.path, sessionCwd(session));
       if (boardPath) {
         claimDesign(session.id, boardPath);
         return;
@@ -405,7 +410,7 @@ function apply(ctx) {
       if (target) claimDesign(sid, target);
       return;
     }
-    const boardPath = extractToolDesignPath(exec);
+    const boardPath = extractToolDesignPath(exec, sessionCwd(exec.agent.session));
     if (boardPath) claimDesign(sid, boardPath);
   });
   ctx.on("agent/pre-step", async ({ agent, step, signal }, next) => {
