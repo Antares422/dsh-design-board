@@ -51,10 +51,32 @@ export function openAnnotations(path: string | null) {
     save(list: Mark[]) {
       if (list === initial) return
       try {
-        if (localStorage.getItem(key) !== original) return
-        const next = JSON.stringify([...list, ...unknown])
+        const latest = localStorage.getItem(key)
+        let extras = unknown
+        if (latest !== original) {
+          const parsed: unknown = latest === null ? [] : JSON.parse(latest)
+          if (!Array.isArray(parsed)) return
+          const localIds = new Set(list.map(m => m.id))
+          const prevIds = new Set(ids)
+          const mergedExtras: unknown[] = []
+          const seenExtra = new Set<string>()
+          parsed.forEach((entry, index) => {
+            const mark = normalize(entry, index)
+            if (!mark) { mergedExtras.push(entry); return }
+            if (localIds.has(mark.id)) return
+            if (!prevIds.has(mark.id) && !seenExtra.has(mark.id)) {
+              seenExtra.add(mark.id)
+              mergedExtras.push(entry)
+            }
+          })
+          extras = mergedExtras
+        }
+        const next = JSON.stringify([...list, ...extras])
         localStorage.setItem(key, next)
         original = next
+        unknown.splice(0, unknown.length, ...extras)
+        ids.clear()
+        for (const m of list) ids.add(m.id)
       } catch { /* 读取失败或存储不可用时保留原值 */ }
     },
   }

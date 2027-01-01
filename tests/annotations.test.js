@@ -37,3 +37,21 @@ test('旧文字缺字段仍可显示，非法画笔和未知条目不渲染也�
   save([])
   assert.deepEqual(JSON.parse(storage.getItem()), invalid)
 })
+
+test('外部写入后不永久停写，保留新增外部批注并允许继续保存', t => {
+  const storage = fixture(t, JSON.stringify([{ id: 'a', type: 'text', note: 'n1', x: 0, y: 0 }]))
+  const { save } = openAnnotations('old')
+  // 模拟另一个标签写入新批注
+  storage.setItem('dsb:annotations:old', JSON.stringify([
+    { id: 'a', type: 'text', note: 'n1', x: 0, y: 0 },
+    { id: 'ext', type: 'text', note: 'external', x: 1, y: 1 },
+  ]))
+  save([{ id: 'a', type: 'text', note: 'local-1', x: 0, y: 0 }])
+  let parsed = JSON.parse(storage.getItem())
+  assert.ok(parsed.some(m => m.id === 'a' && m.note === 'local-1'))
+  assert.ok(parsed.some(m => m.id === 'ext' && m.note === 'external'))
+  save([{ id: 'a', type: 'text', note: 'local-2', x: 0, y: 0 }])
+  parsed = JSON.parse(storage.getItem())
+  assert.ok(parsed.some(m => m.id === 'a' && m.note === 'local-2'))
+  assert.ok(parsed.some(m => m.id === 'ext' && m.note === 'external'))
+})

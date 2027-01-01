@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Icon } from '../ui/icons.tsx'
 import type presets from '../presets.json'
 import { ARTIFACTS, pageHtml } from './pagesOf.ts'
@@ -54,6 +54,14 @@ function Swatch({ role, label, value }: {role: string; label: string; value?: st
 /** 按预设的 tokens 重绘的预览；所有文字都取自预设本身（名称、描述）或档位名。 */
 export function Preview({ preset, reference, showHeader = true }: {preset: Preset; reference?: string; showHeader?: boolean}) {
   const [open, setOpen] = useState<[string, string] | null>(null)
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(null) }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [open])
   const t = preset.tokens
   const c: Record<string, string | undefined> = t.colors || {}
   const fonts: Record<string, string | undefined> = t.fonts || {}

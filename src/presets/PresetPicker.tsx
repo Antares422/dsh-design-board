@@ -84,7 +84,7 @@ export function PresetPicker({ value, onChange, onClose }: {value: string | null
         onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
         style={{
           position: 'absolute', zIndex: 20, top: 8, bottom: 12, right: 12, left: 12,
-          display: 'flex', flexWrap: 'wrap', overflow: 'hidden',
+          display: 'flex', overflow: 'hidden',
           borderRadius: 20,
           background: 'light-dark(#ffffff, #222225)',
           color: 'light-dark(#1d1d1f, #f5f5f7)',
@@ -92,6 +92,7 @@ export function PresetPicker({ value, onChange, onClose }: {value: string | null
           boxShadow: '0 20px 60px light-dark(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.52)), 0 2px 8px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.3))',
         }}
       >
+        <div className="dsb-picker-body">
         <div className="dsb-picker-list" style={{
           display: 'flex', flexDirection: 'column', minHeight: 0,
           background: 'light-dark(#f5f5f7, #1a1a1d)',
@@ -226,6 +227,7 @@ export function PresetPicker({ value, onChange, onClose }: {value: string | null
               <div style={{ fontFamily: DISPLAY, fontSize: 15, fontWeight: 500, color: FG2, letterSpacing: '-0.01em' }}>未指定设计体系</div>
             </div>
           )}
+        </div>
         </div>
       </div>
     </>

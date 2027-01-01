@@ -36,6 +36,17 @@ for (const width of [420, 1280]) test(`${width}px 预设抽屉完整显示 Star 
   await page.setViewportSize({ width, height: 800 })
   await enter()
   await page.getByTitle('选择设计体系').click()
+  const picker = page.locator('.dsb-picker')
+  const listPane = page.locator('.dsb-picker-list')
+  assert.ok(await picker.evaluate(el => {
+    const list = el.querySelector('.dsb-picker-list')
+    const detail = el.querySelector('.dsb-picker-detail')
+    const pRect = el.getBoundingClientRect()
+    const lRect = list.getBoundingClientRect()
+    const dRect = detail.getBoundingClientRect()
+    return lRect.bottom <= pRect.bottom + 1 && dRect.bottom <= pRect.bottom + 1
+  }), `${width}px picker panes must fit inside drawer height`)
+  assert.ok((await listPane.boundingBox()).height <= (await picker.boundingBox()).height + 1)
   await page.locator('.dsb-picker-row[data-id="ysl"]').click()
   const star = page.locator('.dsb-star-link')
   const apply = page.getByRole('button', { name: '选用', exact: true })
