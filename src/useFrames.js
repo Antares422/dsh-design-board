@@ -1,3 +1,4 @@
+import { decodeText } from './decodeText.js'
 import { useEffect, useRef, useState } from 'react'
 import { dirOf } from './paths.js'
 import { normalizeManifest, manifestFromListing, fillFromHtml } from './manifest.js'
@@ -34,7 +35,7 @@ function sameReadyState(prev, manifest, frames) {
 async function readText(readBytes, path, signal) {
   const result = await readBytes(path, signal)
   if (!result.ok) throw new Error(result.error.message || String(result.error.code))
-  return new TextDecoder().decode(result.value.data)
+  return decodeText(result.value.data, signal)
 }
 
 const revokeLater = url => setTimeout(() => URL.revokeObjectURL(url), 1000)
@@ -134,8 +135,9 @@ export function useFrames({ boardPath, readBytes, list, watchDir, onChanged }) {
         let manifest
         if (raw.ok) {
           try {
-            manifest = normalizeManifest(JSON.parse(new TextDecoder().decode(raw.value.data)))
+            manifest = normalizeManifest(JSON.parse(await decodeText(raw.value.data, signal)))
           } catch {
+            if (signal.aborted) return
             const listed = await list(dir, signal)
             manifest = manifestFromListing(dir, listed.ok ? listed.value.entries : [])
           }

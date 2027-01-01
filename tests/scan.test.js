@@ -180,3 +180,26 @@ test('DirectoryPickerView 首张卡片为「新建」，后续卡片直接渲染
   assert.equal(/gradient/i.test(dirCss), false)
   for (const ch of ['\u00b7', '\u007c', '\u2014']) assert.equal(dirCss.includes(ch), false)
 })
+
+for (const binary of ['Uint8Array', 'Blob']) {
+  test(`scanDesignDirs 解码 ${binary} 清单和中文 HTML`, async () => {
+    const list = fakeList({ design: dir('demo'), 'design/demo': dir('board.json', 'a.html') })
+    const html = '<h1>你好，世界</h1>'
+    const [row] = await scanDesignDirs(list, async path => {
+      const text = path.endsWith('.json') ? JSON.stringify({ title: '首页', frames: [{ file: 'a.html', width: 640 }] }) : html
+      const data = binary === 'Blob' ? new Blob([text]) : new TextEncoder().encode(text)
+      return { ok: true, value: { data } }
+    })
+    assert.equal(row.title, '首页')
+    assert.deepEqual(row.preview, { file: 'a.html', width: 640, html })
+  })
+}
+
+test('取消信号阻止读取已取消的字节和采用解码中的 Blob', async () => {
+  const { decodeText } = await import('../src/decodeText.js')
+  const controller = new AbortController()
+  const pending = decodeText(new Blob(['中文']), controller.signal)
+  controller.abort()
+  await assert.rejects(pending, { name: 'AbortError' })
+  await assert.rejects(decodeText(new Uint8Array(), controller.signal), { name: 'AbortError' })
+})

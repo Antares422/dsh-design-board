@@ -1,3 +1,4 @@
+import { decodeText } from './decodeText.js'
 import { metaOfHtml, normalizeManifest } from './manifest.js'
 
 const ROOT = 'design'
@@ -8,7 +9,7 @@ async function decodeFile(readBytes, filePath) {
   try {
     const res = await readBytes(filePath)
     if (!res?.ok) return undefined
-    return new TextDecoder().decode(res.value.data)
+    return await decodeText(res.value.data)
   } catch { return undefined }
 }
 
