@@ -51,3 +51,44 @@ test('旧版批注与未知数据混存时保留原文并显示合法文字', as
   assert.equal(await page.evaluate(k => localStorage.getItem(k), key), raw)
   await page.getByText('旧批注', { exact: true }).waitFor()
 })
+
+async function holdProbes(page) {
+  await page.getByTitle('切换到深色').nth(1).waitFor()
+  await page.evaluate(() => {
+    window.probes = []
+    addEventListener('message', event => {
+      if (event.data?.dsb !== 'probed' || !event.isTrusted) return
+      event.stopImmediatePropagation()
+      probes.push(event)
+    }, true)
+    window.deliver = index => {
+      const { data, source } = probes[index]
+      dispatchEvent(new MessageEvent('message', { data, source }))
+    }
+    window.point = (type, index = 0) => {
+      const iframe = document.querySelectorAll('.react-flow__node iframe')[index]
+      const r = iframe.getBoundingClientRect()
+      iframe.parentElement.lastElementChild.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, clientX: r.x + 35, clientY: r.y + 25,
+      }))
+    }
+  })
+}
+
+test('同一动画帧合并 hover，离开后丢弃迟到的探针', async t => {
+  const { page, enter } = await setup(t)
+  await enter()
+  await holdProbes(page)
+  await page.evaluate(() => {
+    for (let i = 0; i < 30; i++) point('pointermove')
+  })
+  await page.waitForFunction(() => probes.length)
+  await page.evaluate(() => {
+    point('pointermove')
+    point('mouseout')
+    deliver(0)
+  })
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  assert.equal(await page.evaluate(() => probes.length), 1)
+  assert.equal(await page.locator('.react-flow__node iframe + div + div').count(), 0)
+})

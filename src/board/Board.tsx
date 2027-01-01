@@ -50,7 +50,7 @@ function BoardInner(input: BoardInput) {
   const output = useBoardExport(input, view, bridge)
   const controls = useControls(view, bridge, selection, output)
   const { state, manifest, frames, frameById, sizeOf } = view
-  const { rootRef, immersive, setImmersive, iframes, themeInfo, toggleTheme } = bridge
+  const { rootRef, immersive, setImmersive, bindFrame, themeInfo, toggleTheme } = bridge
   const { tool, hover, selections, annotations, editing, setEditing } = selection
   const { hoverAt, clearHover, pickAt, pickBox, eraseSelectionsAt, addAnnotation, saveNote, removeAnnotation, moveAnnotation } = actions
   const { download, exportFrame, toast, exportOpen } = output
@@ -97,7 +97,7 @@ function BoardInner(input: BoardInput) {
   }
 
   const context = useMemo(() => ({
-    frames, frameById, sizeOf, tool, hover, selections, annotations, editing, iframes, themeInfo, toggleTheme,
+    frames, frameById, sizeOf, tool, hover, selections, annotations, editing, bindFrame, themeInfo, toggleTheme,
     hoverAt, clearHover, pickAt, pickBox, setImmersive, download, exportFrame, eraseSelectionsAt, addAnnotation, saveNote, removeAnnotation, moveAnnotation, setEditing,
   }), [
     frames, frameById, sizeOf, tool, hover, selections, annotations, editing, themeInfo, toggleTheme,

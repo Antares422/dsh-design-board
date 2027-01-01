@@ -1,5 +1,5 @@
 import { useAnnotations } from '../annotations/storage.ts'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { buildBoardBinding, buildFeedback } from '../shared/feedback.ts'
 import { findHitSelection, pickCovered, toggleSelections, hitSelections } from '../annotations/geometry.ts'
 import { TITLE_HEIGHT } from '../canvas/layout.ts'
@@ -29,22 +29,24 @@ export function useBoardSelection({isBound, boardPath, syncFeedback, syncBoard}:
   selection: SelectionState, view: View, bridge: Bridge) {
   const { selections, setSelections, selectionsRef, commitBindRef, annotations, setAnnotations, setEditing, setHover } = selection
   const { boxes, state, manifest, rejected } = view
-  const { ask } = bridge
-  const probeSeq = useRef(0)
-  const hoverAt = useCallback(async (frameId: string, x: number, y: number) => {
-    const token = ++probeSeq.current
-    const reply = await ask(frameId, { dsb: 'probe', x, y })
-    if (token !== probeSeq.current) return
-    const next = reply && reply.el ? { frameId, el: reply.el } : null
-    setHover(prev => {
-      if (!prev && !next) return prev
-      if (prev && next && prev.frameId === next.frameId && prev.el.selector === next.el.selector
-        && prev.el.rect.x === next.el.rect.x && prev.el.rect.y === next.el.rect.y
-        && prev.el.rect.w === next.el.rect.w && prev.el.rect.h === next.el.rect.h) return prev
-      return next
+  const { ask, probeHover, cancelHover } = bridge
+  const hoverAt = useCallback((frameId: string, x: number, y: number) => {
+    probeHover(frameId, x, y, reply => {
+      const next = reply && reply.el ? { frameId, el: reply.el } : null
+      setHover(prev => {
+        if (!prev && !next) return prev
+        if (prev && next && prev.frameId === next.frameId && prev.el.selector === next.el.selector
+          && prev.el.rect.x === next.el.rect.x && prev.el.rect.y === next.el.rect.y
+          && prev.el.rect.w === next.el.rect.w && prev.el.rect.h === next.el.rect.h) return prev
+        return next
+      })
     })
-  }, [ask])
-  const clearHover = useCallback(() => { probeSeq.current++; setHover(prev => (prev ? null : prev)) }, [])
+  }, [probeHover])
+  const clearHover = useCallback(() => { cancelHover(); setHover(null) }, [cancelHover])
+  useLayoutEffect(() => {
+    clearHover()
+    return cancelHover
+  }, [selection.tool, view.shownPage, clearHover, cancelHover])
 
   const pickAt = useCallback(async (frameId: string, x: number, y: number, options?: {single: boolean} | boolean) => {
     const single = typeof options === 'object' ? options?.single : options === false

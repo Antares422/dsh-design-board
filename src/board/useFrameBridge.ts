@@ -16,13 +16,21 @@ export function useFrameBridge({rf, framesRef, setRuntime, saveViewportRef}: Vie
   const rootRef = useRef<HTMLDivElement>(null)
   const [immersive, setImmersive] = useState<string | null>(null)
   const iframes = useRef(new Map<string, HTMLIFrameElement>())
+  const windows = useRef(new WeakMap<Window, string>())
+  const bindFrame = useCallback((id: string, el: HTMLIFrameElement | null) => {
+    const old = iframes.current.get(id)?.contentWindow
+    if (old) windows.current.delete(old)
+    if (!el) { iframes.current.delete(id); return }
+    iframes.current.set(id, el)
+    if (el.contentWindow) windows.current.set(el.contentWindow, id)
+  }, [])
   const [themeInfo, setThemeInfo] = useState<Record<string, Theme>>({}) // 帧 id → { dark, supported }
   const immersiveRef = useRef<HTMLIFrameElement>(null) // 全屏 iframe
   const immersiveIdRef = useRef<string | null>(null)
   const escapeRef = useRef(() => {})
   const [immersiveTheme, setImmersiveTheme] = useState<Theme | null>(null)
   const themeChoice = useRef(new Map<string, string>()) // 帧 id → 用户选的 'light' | 'dark'
-  const pending = useRef(new Map<number, {win: Window; resolve(reply: Reply): void}>())
+  const pending = useRef(new Map<number, {win: Window; frameId: string; kind: string; resolve(reply: Reply | null): void}>())
   const seq = useRef(0)
   // 帧 iframe 发来的消息：只认已登记的 iframe（不透明源，不能比对 origin）。
   useEffect(() => {
@@ -32,13 +40,13 @@ export function useFrameBridge({rf, framesRef, setRuntime, saveViewportRef}: Vie
       const d = event.data
       if (!d || !d.dsb) return
       const fromImmersive = !!immersiveRef.current && immersiveRef.current.contentWindow === event.source
-      const known = fromImmersive ? undefined : [...iframes.current.entries()].find(([, el]) => el.contentWindow === event.source)
-      if (!event.source || (!known && !fromImmersive)) return
-      const frameId = fromImmersive ? immersiveIdRef.current : known?.[0]
+      if (!event.source) return
+      const frameId = fromImmersive ? immersiveIdRef.current : windows.current.get(event.source as Window)
       if (!frameId) return
+      const iframeEl = iframes.current.get(frameId)
+      if (!fromImmersive && iframeEl?.contentWindow !== event.source) return
       if (d.dsb === 'key') { if (d.key === 'Escape') escapeRef.current(); return }
       if (d.dsb === 'wheel' && !fromImmersive) {
-        const iframeEl = known?.[1]
         const canvasEl = rootRef.current?.querySelector('.react-flow')
         if (!iframeEl || !canvasEl) return
         const ir = iframeEl.getBoundingClientRect()
@@ -94,7 +102,7 @@ export function useFrameBridge({rf, framesRef, setRuntime, saveViewportRef}: Vie
       }
       if (d.dsb !== 'probed' && d.dsb !== 'listed' && d.dsb !== 'snapshot') return
       const request = pending.current.get(d.id)
-      if (request && request.win === event.source) {
+      if (request && request.win === event.source && request.frameId === frameId && request.kind === d.dsb) {
         pending.current.delete(d.id)
         request.resolve(d)
       }
@@ -102,6 +110,8 @@ export function useFrameBridge({rf, framesRef, setRuntime, saveViewportRef}: Vie
     window.addEventListener('message', onMessage)
     return () => {
       clearTimeout(wheelSaveTimer)
+      for (const request of pending.current.values()) request.resolve(null)
+      pending.current.clear()
       window.removeEventListener('message', onMessage)
     }
   }, [])
@@ -110,9 +120,27 @@ export function useFrameBridge({rf, framesRef, setRuntime, saveViewportRef}: Vie
     if (!win) { resolve(null); return }
     const id = ++seq.current
     const timer = setTimeout(() => { pending.current.delete(id); resolve(null) }, timeout)
-    pending.current.set(id, { win, resolve: (reply) => { clearTimeout(timer); resolve(reply) } })
+    const kind = { probe: 'probed', list: 'listed', snapshot: 'snapshot' }[message.dsb]
+    pending.current.set(id, { win, frameId, kind, resolve: (reply) => { clearTimeout(timer); resolve(reply) } })
     win.postMessage({ ...message, id }, '*')
   }), [])
+
+  const hoverFrame = useRef<number | null>(null)
+  const hoverSeq = useRef(0)
+  const cancelHover = useCallback(() => {
+    hoverSeq.current++
+    if (hoverFrame.current !== null) cancelAnimationFrame(hoverFrame.current)
+    hoverFrame.current = null
+  }, [])
+  const probeHover = useCallback((frameId: string, x: number, y: number, receive: (reply: Reply | null) => void) => {
+    cancelHover()
+    const token = hoverSeq.current
+    hoverFrame.current = requestAnimationFrame(async () => {
+      hoverFrame.current = null
+      const reply = await ask(frameId, { dsb: 'probe', x, y })
+      if (token === hoverSeq.current) receive(reply)
+    })
+  }, [ask, cancelHover])
 
   const toggleTheme = useCallback((frameId: string) => {
     const win = iframes.current.get(frameId)?.contentWindow
@@ -135,6 +163,6 @@ export function useFrameBridge({rf, framesRef, setRuntime, saveViewportRef}: Vie
     iframes.current.get(immersive)?.contentWindow?.postMessage({ dsb: 'theme', mode }, '*')
   }
 
-  return { rootRef, immersive, setImmersive, iframes, themeInfo, toggleTheme, immersiveRef,
+  return { rootRef, immersive, setImmersive, iframes, bindFrame, probeHover, cancelHover, themeInfo, toggleTheme, immersiveRef,
     escapeRef, immersiveTheme, toggleImmersiveTheme, ask }
 }

@@ -20,9 +20,8 @@ export const FrameNode = memo(function FrameNode({ id }: {id: string}) {
   const hasDragged = useRef(false)
   const justDragged = useRef(false)
   const setIframeRef = useCallback((el: HTMLIFrameElement | null) => {
-    if (el) b.iframes.current.set(id, el)
-    else b.iframes.current.delete(id)
-  }, [b.iframes, id])
+    b.bindFrame(id, el)
+  }, [b.bindFrame, id])
   if (!frame) return null
 
   const { width, height } = b.sizeOf(frame)

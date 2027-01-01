@@ -8,7 +8,7 @@ import type { Point, Reply } from '../shared/model.ts'
 type Message = {dsb: 'list' | 'snapshot'} | ({dsb: 'probe'} & Point)
 export type Ask = (id: string, message: Message, timeout?: number, win?: Window | null) => Promise<Reply | null>
 type Context = Pick<View, 'frames' | 'frameById' | 'sizeOf'>
-  & Pick<Bridge, 'iframes' | 'themeInfo' | 'toggleTheme' | 'setImmersive'>
+  & Pick<Bridge, 'bindFrame' | 'themeInfo' | 'toggleTheme' | 'setImmersive'>
   & Pick<BoardExport, 'download' | 'exportFrame'>
   & Pick<SelectionState, 'tool' | 'hover' | 'selections' | 'annotations' | 'editing' | 'setEditing'>
   & Omit<ReturnType<typeof useBoardSelection>, 'boxOf'>
