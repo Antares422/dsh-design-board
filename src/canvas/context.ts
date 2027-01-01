@@ -10,7 +10,7 @@ export type Ask = (id: string, message: Message, timeout?: number, win?: Window 
 type Context = Pick<View, 'frames' | 'frameById' | 'sizeOf'>
   & Pick<Bridge, 'bindFrame' | 'themeInfo' | 'toggleTheme' | 'setImmersive'>
   & Pick<BoardExport, 'download' | 'exportFrame'>
-  & Pick<SelectionState, 'tool' | 'hover' | 'selections' | 'annotations' | 'editing' | 'setEditing'>
+  & Pick<SelectionState, 'tool' | 'hover' | 'selections' | 'selectionSeq' | 'annotations' | 'editing' | 'setEditing'>
   & Omit<ReturnType<typeof useBoardSelection>, 'boxOf'>
 
 export const BoardContext = createContext<Context | null>(null)

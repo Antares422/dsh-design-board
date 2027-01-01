@@ -15,12 +15,13 @@ const viewportKey = (sessionId: string, boardPath: string | null, pageId: string
 
 export type View = ReturnType<typeof useBoardViewport>
 export function useBoardViewport({sessionId, boardPath, readBytes, list, watchDir}: BoardInput, selection: SelectionState) {
-  const { setAnnotations, setSelections, setHover } = selection
+  const { setAnnotations, setSelections, setHover, selectionSeq } = selection
   const rf = useReactFlow()
   const [pageId, setPageId] = useState<string | null>(null)
   const viewportReadyKey = useRef('')
   const onChanged = useCallback((ids: string[]) => {
     const changed = new Set(ids)
+    if (changed.size) selectionSeq.current++
     setAnnotations(list => list.map(a => (a.frameId && changed.has(a.frameId) ? { ...a, stale: true } : a)))
     setSelections(list => list.filter(s => !changed.has(s.frameId)))
     setHover(null)
@@ -50,7 +51,7 @@ export function useBoardViewport({sessionId, boardPath, readBytes, list, watchDi
   const shownPage = currentPageId(pageId, pages)
   const pageFrames = useMemo(() => framesOnPage(displayFrames, shownPage, pages), [displayFrames, shownPage, pages])
   const pageNotes = useMemo(() => notesOnPage(manifest.notes || [], shownPage, pages), [manifest.notes, shownPage, pages])
-  useEffect(() => { setSelections([]); setHover(null) }, [shownPage])
+  useEffect(() => { selectionSeq.current++; setSelections([]); setHover(null) }, [shownPage])
 
   const layoutKey = pageFrames.map(f => `${f.id}:${f.width}:${f.height}`).join('|')
   const notesKey = pageNotes.map(n => `${n.id}:${n.x}:${n.y}`).join('|')

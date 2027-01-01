@@ -109,6 +109,7 @@ export function useFrameBridge({rf, framesRef, setRuntime, saveViewportRef}: Vie
     }
     window.addEventListener('message', onMessage)
     return () => {
+      cancelHover()
       clearTimeout(wheelSaveTimer)
       for (const request of pending.current.values()) request.resolve(null)
       pending.current.clear()

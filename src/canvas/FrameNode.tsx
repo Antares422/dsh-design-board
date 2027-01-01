@@ -16,7 +16,7 @@ export const FrameNode = memo(function FrameNode({ id }: {id: string}) {
   const overlay = useRef<HTMLDivElement>(null)
   const [exportOpen, setExportOpen] = useState(false)
   const [marquee, setMarquee] = useState<Rect | null>(null)
-  const dragStart = useRef<{clientX: number; clientY: number; x: number; y: number; single: boolean} | null>(null)
+  const dragStart = useRef<{clientX: number; clientY: number; x: number; y: number; single: boolean; token: number} | null>(null)
   const hasDragged = useRef(false)
   const justDragged = useRef(false)
   const setIframeRef = useCallback((el: HTMLIFrameElement | null) => {
@@ -41,7 +41,7 @@ export const FrameNode = memo(function FrameNode({ id }: {id: string}) {
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return
     const [x, y] = localPoint(e)
-    dragStart.current = { clientX: e.clientX, clientY: e.clientY, x, y, single: e.altKey }
+    dragStart.current = { clientX: e.clientX, clientY: e.clientY, x, y, single: e.altKey, token: store.actions.selectionSeq.current }
     hasDragged.current = false
   }
 
@@ -81,7 +81,9 @@ export const FrameNode = memo(function FrameNode({ id }: {id: string}) {
       try { e.currentTarget.releasePointerCapture(e.pointerId) } catch { /* 忽略不支持 */ }
       if (currentMarquee) {
         justDragged.current = true
-        b.pickBox?.(id, currentMarquee, { single: start.single })
+        if (start.token === store.actions.selectionSeq.current) {
+          b.pickBox?.(id, currentMarquee, { single: start.single })
+        }
       }
     }
   }

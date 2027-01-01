@@ -53,7 +53,7 @@ export function BoardCanvas({view, controls, selection, bridge, output, boxOf, c
   const {exportOpen} = output
   const {pickerOpen, menuOpen} = controls
   const [canvasMarquee, setCanvasMarquee] = useState<Rect | null>(null)
-  const canvasDrag = useRef<{clientX: number; clientY: number; startFlow: Point; single: boolean} | null>(null)
+  const canvasDrag = useRef<{clientX: number; clientY: number; startFlow: Point; single: boolean; token: number} | null>(null)
   const hasCanvasDragged = useRef(false)
   const onCanvasPointerDownCapture = (e: React.PointerEvent<HTMLDivElement>) => {
     if (tool !== 'select') return
@@ -69,6 +69,7 @@ export function BoardCanvas({view, controls, selection, bridge, output, boxOf, c
       clientY: e.clientY,
       startFlow,
       single: e.altKey,
+      token: selectionSeq.current,
     }
     hasCanvasDragged.current = false
   }
@@ -95,7 +96,7 @@ export function BoardCanvas({view, controls, selection, bridge, output, boxOf, c
 
   const onCanvasPointerUp = async (e: React.PointerEvent<HTMLDivElement>) => {
     if (!canvasDrag.current) return
-    const { single } = canvasDrag.current
+    const { single, token: dragToken } = canvasDrag.current
     const wasDragged = hasCanvasDragged.current
     const currentMarquee = canvasMarquee
     canvasDrag.current = null
@@ -104,6 +105,7 @@ export function BoardCanvas({view, controls, selection, bridge, output, boxOf, c
     if (wasDragged) {
       try { e.currentTarget.releasePointerCapture(e.pointerId) } catch { /* 忽略不支持 */ }
     }
+    if (dragToken !== selectionSeq.current) return
 
     if (wasDragged && currentMarquee && currentMarquee.w > 2 && currentMarquee.h > 2) {
       const token = ++selectionSeq.current
@@ -112,7 +114,6 @@ export function BoardCanvas({view, controls, selection, bridge, output, boxOf, c
         if (single) setSelections([])
         return
       }
-      const list = selectionsRef.current
       const frameResults = await Promise.all(hits.map(async ({ frameId, localBox }) => {
         const reply = await ask(frameId, { dsb: 'list' })
         if (!reply || !reply.els) return []
@@ -130,6 +131,7 @@ export function BoardCanvas({view, controls, selection, bridge, output, boxOf, c
         if (single) setSelections([])
         return
       }
+      const list = selectionsRef.current
       const keys = new Set(list.map(s => s.key))
       const next = single ? newItems : toggleSelections(list, newItems)
       setSelections(next)

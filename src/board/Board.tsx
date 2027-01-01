@@ -96,11 +96,12 @@ function BoardInner(input: BoardInput) {
     syncPreset(buildPreset(id ? presetById(id) : null))
   }
 
+  const { selectionSeq } = selection
   const context = useMemo(() => ({
-    frames, frameById, sizeOf, tool, hover, selections, annotations, editing, bindFrame, themeInfo, toggleTheme,
+    frames, frameById, sizeOf, tool, hover, selections, selectionSeq, annotations, editing, bindFrame, themeInfo, toggleTheme,
     hoverAt, clearHover, pickAt, pickBox, setImmersive, download, exportFrame, eraseSelectionsAt, addAnnotation, saveNote, removeAnnotation, moveAnnotation, setEditing,
   }), [
-    frames, frameById, sizeOf, tool, hover, selections, annotations, editing, themeInfo, toggleTheme,
+    frames, frameById, sizeOf, tool, hover, selections, selectionSeq, annotations, editing, themeInfo, toggleTheme,
     hoverAt, clearHover, pickAt, pickBox, download, exportFrame, eraseSelectionsAt, addAnnotation, saveNote, removeAnnotation, moveAnnotation,
   ])
 

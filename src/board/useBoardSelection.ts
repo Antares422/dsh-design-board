@@ -68,11 +68,12 @@ export function useBoardSelection({isBound, boardPath, syncFeedback, syncBoard}:
     if (token !== selectionSeq.current) return
     const el = reply && reply.el
     if (!el) return
+    const current = selectionsRef.current
     const key = `${frameId}|${el.selector}|${Math.round(el.rect.x)},${Math.round(el.rect.y)}`
-    const exists = list.some(s => s.key === key || (s.frameId === frameId && s.selector === el.selector))
+    const exists = current.some(s => s.key === key || (s.frameId === frameId && s.selector === el.selector))
     const next = single
-      ? (exists && list.length === 1 ? [] : [{ key, frameId, via: 'click', ...el }])
-      : (exists ? list.filter(s => s.key !== key && s.selector !== el.selector) : [...list, { key, frameId, via: 'click', ...el }])
+      ? (exists && current.length === 1 ? [] : [{ key, frameId, via: 'click', ...el }])
+      : (exists ? current.filter(s => s.key !== key && s.selector !== el.selector) : [...current, { key, frameId, via: 'click', ...el }])
     setSelections(next)
     if (next.length > 0 && !exists) commitBindRef.current?.()
   }, [ask])
