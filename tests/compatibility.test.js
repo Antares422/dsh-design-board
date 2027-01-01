@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { Readable } from 'node:stream'
 import { apply } from '../index.js'
-import { fileAddress } from '../src/paths.js'
+import { fileAddress } from '../src/shared/paths.ts'
 
 const require = createRequire(import.meta.url)
 let client

@@ -4,10 +4,10 @@
  */
 import { Board } from './Board.jsx'
 import { Icon } from './icons.jsx'
-import { buildBoardBinding } from './feedback.js'
-import { composeContext } from './hiddenContext.js'
-import { fileAddress, pathOfAddress, workspaceLocation } from './paths.js'
-import { createSessionDesignBindings } from './sessionDesign.js'
+import { buildBoardBinding } from './shared/feedback.ts'
+import { composeContext } from './shared/hiddenContext.ts'
+import { fileAddress, pathOfAddress, workspaceLocation } from './shared/paths.ts'
+import { createSessionDesignBindings } from './shared/sessionDesign.ts'
 
 const TAB_ID = 'dsh-design-board'
 const TAB_ID_KIND = 'design-board'
@@ -162,7 +162,7 @@ export default {
             if (!res.ok || controller.signal.aborted) return
             const data = await res.json()
             if (!data?.boardPath || controller.signal.aborted || isKnownBlank(sessionId)) return
-            designBindings.bind(sessionId, data.boardPath)
+            if (!designBindings.bind(sessionId, data.boardPath)) return
             pushContext(sessionId, 'board', buildBoardBinding(data.boardPath))
             const hasDesignTab = (ctx.sidebarRight.tabsIn?.(sessionId) || []).some(t => t.kind === TAB_ID_KIND)
             if (!hasDesignTab) {

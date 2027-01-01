@@ -15,8 +15,8 @@ import {
   resolveSessionDesignPhase,
   sessionBoardPath,
   sessionDesignSlug,
-} from '../src/sessionDesign.js'
-import { buildBoardBinding } from '../src/feedback.js'
+} from '../src/shared/sessionDesign.ts'
+import { buildBoardBinding } from '../src/shared/feedback.ts'
 
 test('一个会话只能绑定一个 design，多个标签读取同一个绑定', () => {
   const bindings = createSessionDesignBindings(null)
@@ -504,4 +504,21 @@ test('HTTP 路由接入 DSH connection.admit / requestRejection 准入校验，�
   legacyRejection = undefined
   await legacyRoutes.get('/dsh-design-board/binding')(req, { writeHead(s) { st = s }, end() {} })
   assert.equal(st, 200)
+})
+
+test('invalid persisted bindings are ignored and failed removal cannot restore a cleared binding', () => {
+  let stored = 'design/../bad/board.json'
+  const bindings = createSessionDesignBindings({
+    getItem: () => stored,
+    setItem: (_, path) => { stored = path },
+    removeItem: () => { throw new Error('read only') },
+  })
+  assert.equal(bindings.get('s'), undefined)
+  stored = { boardPath: 'bad' }
+  assert.equal(bindings.get('s'), undefined)
+  assert.equal(bindings.bind('s', 'invalid'), false)
+  assert.equal(bindings.bind('s', 'design/one/board.json'), true)
+  assert.equal(bindings.clear('s'), true)
+  assert.equal(bindings.get('s'), undefined)
+  assert.equal(bindings.bind('s', 'design/two/board.json'), true)
 })

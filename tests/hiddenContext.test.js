@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
-import { createContextStore, createContextHandler, composeContext } from '../src/hiddenContext.js'
+import { createContextStore, createContextHandler, composeContext } from '../src/shared/hiddenContext.ts'
 
 test('composeContext 把绑定目录、预设块和反馈块拼起来，全空返回空串', () => {
   assert.equal(composeContext({ feedback: '', preset: '' }), '')

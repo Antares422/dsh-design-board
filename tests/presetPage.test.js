@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { renderPage, splitPage } from '../src/presetPage.js'
+import { renderPage, splitPage } from '../src/presets/presetPage.ts'
 
 const meta = { name: 'Acme', category: 'Tools', description: 'Fast and calm.' }
 const html = `<html><style>

@@ -1,7 +1,9 @@
-import { createPresetRunner, PARTS } from './presetTool.js'
-import { createContextStore, createContextHandler } from './hiddenContext.js'
-import { buildBoardBinding } from './feedback.js'
-import { boardPathOfDesignFile, createBindingHandler, createSessionDesignBindings, extractToolDesignPath, isDesignBoardSkillRead, sessionBoardPath } from './sessionDesign.js'
+import type { Admit, Handler, HostContext, ResponseWriter, Session } from './contracts.ts'
+import { isRecord } from './shared/model.ts'
+import { createPresetRunner, PARTS } from './shared/presetTool.ts'
+import { createContextStore, createContextHandler } from './shared/hiddenContext.ts'
+import { buildBoardBinding } from './shared/feedback.ts'
+import { boardPathOfDesignFile, createBindingHandler, createSessionDesignBindings, extractToolDesignPath, isDesignBoardSkillRead, sessionBoardPath } from './shared/sessionDesign.ts'
 import guide from '../skills/design-board.md'
 import appleStyle from '../presets/apple/DESIGN.md'
 
@@ -10,26 +12,26 @@ export const inject = ['skills', 'tools', 'webServer', 'connection']
 
 const SOURCE_KIND = 'design-board'
 
-const hiddenMessage = (text) => Object.freeze({
+const hiddenMessage = (text: string) => Object.freeze({
   id: globalThis.crypto.randomUUID(),
   role: 'user',
   content: Object.freeze([Object.freeze({ type: 'text', text })]),
   source: Object.freeze({ kind: SOURCE_KIND }),
 })
 
-const text = (_args, value) => [{ type: 'text', text: value }]
+const text = (_args: unknown, value: string) => [{ type: 'text' as const, text: value }]
 
-const writeRejection = (res, status) => {
+const writeRejection = (res: ResponseWriter, status: number) => {
   res.writeHead(status, { 'Cache-Control': 'no-store' })
   res.end(status === 401 ? 'unauthorized' : status === 503 ? 'authentication unavailable' : 'forbidden')
 }
 
-export function apply(ctx) {
+export function apply(ctx: HostContext) {
   const runPreset = createPresetRunner(new URL('./presets/', import.meta.url))
   const store = createContextStore()
   const bindings = createSessionDesignBindings(null)
-  const onBind = (sessionId, boardPath) => store.ensure(sessionId, buildBoardBinding(boardPath))
-  const isBlankSession = async (sessionId) => {
+  const onBind = (sessionId: string, boardPath: string) => store.ensure(sessionId, buildBoardBinding(boardPath))
+  const isBlankSession = async (sessionId: string) => {
     const sessions = ctx.get('sessions')
     if (!sessions) return false
     const live = sessions.get?.(sessionId)
@@ -51,23 +53,24 @@ export function apply(ctx) {
       ?? ctx.get('sessionProjectionCache')?.cachedSnapshot?.(stored.header))?.values?.sessionListMetadata
     return meta?.blank === true
   }
-  const claimDesign = (sessionId, boardPath) => {
+  const claimDesign = (sessionId: string, boardPath: string) => {
     if (!sessionId || !boardPath) return
     const before = bindings.get(sessionId)
-    if (bindings.bind(sessionId, boardPath) && !before) onBind(sessionId, bindings.get(sessionId))
+    if (bindings.bind(sessionId, boardPath) && !before) onBind(sessionId, bindings.get(sessionId) ?? boardPath)
   }
-  const sessionCwd = session => {
+  const sessionCwd = (session: Session) => {
     const directory = ctx.get('workingDirectory')
     return directory?.host?.(session)?.cwd ?? directory?.get?.(session) ?? session.header?.cwd
   }
-  const claimPresentedFiles = (session, files) => {
+  const claimPresentedFiles = (session: Session, files: unknown) => {
     if (!session?.id || session.header?.origin === 'subagent' || bindings.get(session.id) || !Array.isArray(files)) return
-    for (const file of files) {
+    for (const file of files as unknown[]) {
+      if (!isRecord(file)) continue
       const boardPath = boardPathOfDesignFile(file?.path, sessionCwd(session))
       if (boardPath) { claimDesign(session.id, boardPath); return }
     }
   }
-  const restoreFromSession = (session) => {
+  const restoreFromSession = (session: Session) => {
     if (!session?.id || session.header?.origin === 'subagent' || bindings.get(session.id) || typeof session.snapshotEvents !== 'function') return
     for (const event of session.snapshotEvents()) {
       if (event?.type === 'deliverables/presented') claimPresentedFiles(session, event.data?.files)
@@ -76,13 +79,13 @@ export function apply(ctx) {
   }
   // DSH 0.2.3 的 connection.admit 会读取嵌套服务 connection.authentication，需通过动态注入子上下文获取 def-site 代理；
   // 0.2.3 路由层默认已做鉴权，旧版或注入未就绪前则回退到 connection.requestRejection。
-  let admit
+  let admit: Admit | undefined
   ctx.inject?.(['connection', 'connection.authentication'], (connectionCtx) => {
     const connection = connectionCtx.get('connection')
-    if (typeof connection?.admit === 'function') admit = (request) => connection.admit(request)
+    if (typeof connection?.admit === 'function') admit = connection.admit.bind(connection)
     return () => { admit = undefined }
   })
-  const withAdmission = (handler) => (req, res) => {
+  const withAdmission = (handler: Handler): Handler => (req, res) => {
     if (admit) {
       const admission = admit(req)
       if (admission && 'rejection' in admission) {
@@ -114,7 +117,7 @@ export function apply(ctx) {
   ctx.on('session/event', (session, event) => {
     if (event?.type === 'deliverables/presented') claimPresentedFiles(session, event.data?.files)
   })
-  const boardFromContext = (sessionId) => {
+  const boardFromContext = (sessionId: string) => {
     const text = store.peek?.(sessionId)
     if (typeof text !== 'string') return undefined
     const m = /<design-board\b[^>]*\bboard="([^"]+)"/.exec(text)

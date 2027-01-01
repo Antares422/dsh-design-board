@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { createPresetRunner } from '../src/presetTool.js'
+import { createPresetRunner } from '../src/shared/presetTool.ts'
 
 const run = createPresetRunner(new URL('../presets/', import.meta.url))
 
@@ -51,4 +51,11 @@ test('预设缺某个文件时给出可读的错误，而不是路径', async ()
   const customRun = createPresetRunner(pathToFileURL(dir + '/'))
   await assert.rejects(customRun({ action: 'read', id: 'x', part: 'manifest' }), /「X」没有 components\.manifest\.json/)
   assert.equal(await customRun({ action: 'read', id: 'x' }), '# x')
+})
+
+test('rejects malformed preset indexes and inherited part names', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'presets-'))
+  writeFileSync(join(dir, 'index.json'), JSON.stringify([{ id: '..', name: 'X', category: 'c', description: 'd' }]))
+  await assert.rejects(createPresetRunner(pathToFileURL(dir + '/'))({ action: 'list' }), /索引格式无效/)
+  await assert.rejects(run({ action: 'read', id: 'apple', part: 'constructor' }), /part 只能是/)
 })

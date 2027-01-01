@@ -1,12 +1,25 @@
-/* Generated file, do not edit by hand: source lives in src/host.js and skills/, run npm run build to regenerate. */
+/* Generated file, do not edit by hand: source lives in src/host.ts and skills/, run npm run build to regenerate. */
 
-// src/presetTool.js
+// src/shared/model.ts
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// src/shared/presetTool.ts
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+function isPresetEntry(value) {
+  return isRecord(value) && typeof value.id === "string" && /^[\w-]+$/.test(value.id) && typeof value.name === "string" && typeof value.category === "string" && typeof value.description === "string";
+}
 var PARTS = { design: "DESIGN.md", tokens: "tokens.css", components: "components.html", manifest: "components.manifest.json" };
 function createPresetRunner(dirUrl) {
   let index;
-  const loadIndex = async () => index ??= JSON.parse(await readFile(fileURLToPath(new URL("index.json", dirUrl)), "utf8"));
+  const loadIndex = async () => {
+    if (index) return index;
+    const data = JSON.parse(await readFile(new URL("index.json", dirUrl), "utf8"));
+    if (!Array.isArray(data) || !data.every(isPresetEntry)) throw new Error("\u9884\u8BBE\u7D22\u5F15\u683C\u5F0F\u65E0\u6548");
+    return index = data;
+  };
   return async function run({ action, id, part = "design", query }) {
     const all = await loadIndex();
     if (action === "list") {
@@ -18,18 +31,18 @@ function createPresetRunner(dirUrl) {
     if (action !== "read") throw new Error("action \u53EA\u80FD\u662F list \u6216 read");
     const entry = all.find((e) => e.id === id);
     if (!entry) throw new Error(`\u6CA1\u6709\u8BBE\u8BA1\u4F53\u7CFB\u300C${id}\u300D\uFF0C\u5148\u7528 action:"list" \u67E5\u770B`);
+    if (!Object.hasOwn(PARTS, part)) throw new Error(`part \u53EA\u80FD\u662F ${Object.keys(PARTS).join(" / ")}`);
     const file = PARTS[part];
-    if (!file) throw new Error(`part \u53EA\u80FD\u662F ${Object.keys(PARTS).join(" / ")}`);
     try {
       return await readFile(fileURLToPath(new URL(`${entry.id}/${file}`, dirUrl)), "utf8");
     } catch (error) {
-      if (error.code !== "ENOENT") throw error;
+      if (!isRecord(error) || error.code !== "ENOENT") throw error;
       throw new Error(`\u300C${entry.name}\u300D\u6CA1\u6709 ${file}\uFF08\u5B98\u65B9\u6E90\u91CC\u5C31\u7F3A\uFF09\uFF0C\u6539\u8BFB design \u6216 tokens`);
     }
   };
 }
 
-// src/hiddenContext.js
+// src/shared/hiddenContext.ts
 var MAX_TEXT = 6e4;
 var HEADER = "\u4EE5\u4E0B\u662F Design Board\uFF08\u8BBE\u8BA1\u753B\u5E03\uFF09\u770B\u677F\u91CC\u5F53\u524D\u7ED1\u5B9A\u7684\u8BBE\u8BA1\u76EE\u5F55\u3001\u9009\u62E9\u3001\u6807\u6CE8\u3001\u8BBE\u8BA1\u4F53\u7CFB\u548C\u81EA\u52A8\u6821\u9A8C\u7ED3\u679C\u3002\u7528\u6237\u6CA1\u6709\u8F93\u5165\u8FD9\u6BB5\u6587\u5B57\uFF0C\u662F\u754C\u9762\u81EA\u52A8\u9644\u5E26\u7684\uFF1B\u8BF7\u6309\u5B83\u7406\u89E3\u7528\u6237\u63A5\u4E0B\u6765\u7684\u6D88\u606F\uFF0C\u5176\u4E2D\u82E5\u5E26\u6709 <design-board> \u5219\u672C\u4F1A\u8BDD\u6240\u6709\u8BBE\u8BA1\u4EA7\u51FA\u4E0E\u4FEE\u6539\u5FC5\u987B\u56FA\u5B9A\u5728\u8BE5\u76EE\u5F55\u5185\uFF08\u4E0D\u8981\u65B0\u5EFA\u7B2C\u4E8C\u4E2A design \u5B50\u76EE\u5F55\uFF09\uFF0C<design-check> \u662F\u770B\u677F\u7684\u6821\u9A8C\u7ED3\u679C\uFF0C\u8981\u5148\u7167\u7740\u4FEE\u597D\uFF1A";
 var CLEARED = "Design Board\uFF08\u8BBE\u8BA1\u753B\u5E03\uFF09\u770B\u677F\u91CC\u4E4B\u524D\u9644\u5E26\u7684\u9009\u62E9\u3001\u6807\u6CE8\u3001\u8BBE\u8BA1\u4F53\u7CFB\u548C\u6821\u9A8C\u63D0\u793A\u5DF2\u6E05\u7A7A\uFF0C\u4E4B\u524D\u90A3\u4EFD\u4E0D\u518D\u6709\u6548\u3002";
@@ -80,14 +93,14 @@ function createContextHandler(store) {
     } catch {
       return reply(400);
     }
-    if (typeof data?.sessionId !== "string" || typeof data?.text !== "string") return reply(400);
+    if (!isRecord(data) || typeof data.sessionId !== "string" || typeof data?.text !== "string") return reply(400);
     if (data.text.length > MAX_TEXT) return reply(413);
     store.set(data.sessionId, data.text);
     return reply(204);
   };
 }
 
-// src/feedback.js
+// src/shared/feedback.ts
 var escapeText = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 var escapeAttr = (s) => escapeText(s).replace(/"/g, "&quot;");
 var attrs = (pairs) => pairs.filter(([, v]) => v !== void 0 && v !== "").map(([k, v]) => ` ${k}="${escapeAttr(v)}"`).join("");
@@ -97,15 +110,16 @@ var buildBoardBinding = (boardPath) => {
   return `<design-board${attrs([["dir", dir], ["board", boardPath]])}/>`;
 };
 
-// src/sessionDesign.js
+// src/shared/sessionDesign.ts
 var KEY_PREFIX = "design-board:session:";
 var DESIGN_FILE = /\.(?:html?)$/i;
 var storageValue = (storage, key) => {
   try {
-    return storage?.getItem(key) || void 0;
+    const boardPath = normalizeBinding(storage?.getItem(key));
+    if (boardPath) return { kind: "bound", boardPath };
   } catch {
-    return void 0;
   }
+  return { kind: "missing" };
 };
 var saveStorageValue = (storage, key, value) => {
   try {
@@ -140,7 +154,7 @@ function isDesignBoardSkillRead(exec) {
       return false;
     }
   }
-  if (!args || typeof args !== "object") return false;
+  if (!isRecord(args)) return false;
   return (args.name ?? args.skill ?? args.id) === "design-board";
 }
 function boardPathOfDesignFile(filePath, cwd) {
@@ -157,7 +171,7 @@ function boardPathOfDesignFile(filePath, cwd) {
   const parts = rel.split("/");
   if (parts.length !== 3 || parts.some((seg) => !seg || seg === "." || seg === "..")) return void 0;
   if (parts[0] !== "design") return void 0;
-  if (parts[2] !== "board.json" && !DESIGN_FILE.test(parts[2])) return void 0;
+  if (parts[2] !== "board.json" && !DESIGN_FILE.test(parts[2] ?? "")) return void 0;
   return `design/${parts[1]}/board.json`;
 }
 function extractToolDesignPath(exec, cwd = exec?.agent?.session?.header?.cwd) {
@@ -170,16 +184,22 @@ function extractToolDesignPath(exec, cwd = exec?.agent?.session?.header?.cwd) {
       return void 0;
     }
   }
-  if (!args || typeof args !== "object") return void 0;
+  if (!isRecord(args)) return void 0;
   let rawPath;
   if (exec.name === "write" || exec.name === "edit") rawPath = args.file_path;
   else if (exec.name === "str_replace_editor" && args.command && args.command !== "view") rawPath = args.path;
   if (typeof rawPath !== "string") return void 0;
   return boardPathOfDesignFile(rawPath, cwd);
 }
+function normalizeBinding(value) {
+  if (typeof value !== "string" || /[\x00-\x1f]/.test(value)) return void 0;
+  const path = normalizeSlashes(value.trim());
+  if (path.split("/").includes("..")) return void 0;
+  return boardPathOfDesignFile(path) ?? (/(?:^|\/)board\.json$/.test(path) ? path : void 0);
+}
 var defaultStorage = () => {
   try {
-    return typeof window !== "undefined" ? window.localStorage : void 0;
+    return globalThis.window?.localStorage;
   } catch {
     return void 0;
   }
@@ -196,25 +216,27 @@ function createSessionDesignBindings(storage = defaultStorage()) {
   return {
     get(sessionId) {
       if (!sessionId) return void 0;
-      const current = bindings.get(sessionId) || storageValue(storage, keyOf(sessionId));
-      if (current) bindings.set(sessionId, current);
-      return current;
+      const current = bindings.get(sessionId) ?? storageValue(storage, keyOf(sessionId));
+      if (current.kind !== "bound") return void 0;
+      bindings.set(sessionId, current);
+      return current.boardPath;
     },
     bind(sessionId, boardPath) {
-      if (!sessionId || typeof boardPath !== "string" || !boardPath) return false;
-      const normalized = boardPathOfDesignFile(boardPath) || boardPath;
+      const normalized = normalizeBinding(boardPath);
+      if (!sessionId || !normalized) return false;
       const current = this.get(sessionId);
       if (current && current !== normalized) return false;
       if (current === normalized) return true;
-      bindings.set(sessionId, normalized);
+      bindings.set(sessionId, { kind: "bound", boardPath: normalized });
       saveStorageValue(storage, keyOf(sessionId), normalized);
       notify(sessionId, normalized);
       return true;
     },
     clear(sessionId) {
       if (!sessionId) return false;
-      const had = Boolean(bindings.get(sessionId) || storageValue(storage, keyOf(sessionId)));
-      bindings.delete(sessionId);
+      const had = Boolean(this.get(sessionId));
+      if (storage) bindings.set(sessionId, { kind: "cleared" });
+      else bindings.delete(sessionId);
       removeStorageValue(storage, keyOf(sessionId));
       if (had) notify(sessionId, void 0);
       return had;
@@ -264,7 +286,7 @@ function createBindingHandler(bindings, onBind, isBlankSession) {
       } catch {
         return sendJson(res, 400, { error: "invalid json" });
       }
-      if (typeof data?.sessionId !== "string" || !data.sessionId || typeof data?.boardPath !== "string" || !data.boardPath) {
+      if (!isRecord(data) || typeof data.sessionId !== "string" || !data.sessionId || typeof data?.boardPath !== "string" || !data.boardPath) {
         return sendJson(res, 400, { error: "invalid payload" });
       }
       if (await isBlankSession?.(data.sessionId)) {
@@ -288,7 +310,7 @@ var design_board_default = '# Design Board\uFF08\u8BBE\u8BA1\u753B\u5E03\uFF09\n
 // presets/apple/DESIGN.md
 var DESIGN_default = '# Design System Inspired by Apple\n\n> Category: Media & Consumer\n> Consumer electronics. Premium white space, SF Pro, cinematic imagery.\n\n## 1. Visual Theme & Atmosphere\n\nApple\'s web language is a precision editorial system that alternates between gallery-like calm and retail-density information blocks. The visual tone stays restrained: broad neutral canvases, quiet chrome, and product imagery given almost all of the expressive weight. The interface is engineered to disappear so hardware, materials, and finish options become the narrative foreground.\n\nAcross the five analyzed pages, the rhythm is consistent but not monolithic. Marketing surfaces (homepage and Environment) use cinematic black-and-light chaptering, while commerce surfaces (Store and Shop flows) introduce tighter spacing, more utility controls, and denser card stacks without breaking the core brand grammar. The result is one system with two gears: showcase mode and transaction mode.\n\nTypography is the stabilizer. SF Pro Display carries hero and merchandising hierarchy with compact line heights and controlled tracking, while SF Pro Text handles product metadata, navigation, filters, and dense selection UI. The typography stays understated, but the scale range is wide enough to support both billboard hero messaging and micro utility labels.\n\n**Key Characteristics:**\n- Binary section rhythm: deep black scenes (`#000000`) alternating with pale neutral fields (`#f5f5f7`)\n- Single blue accent family for action and link semantics (`#0071e3`, `#0066cc`, `#2997ff`)\n- Dual operating modes in one system: cinematic showcase modules and dense commerce configurators\n- Heavy reliance on imagery and material finishes; UI chrome remains visually thin\n- Tight headline metrics (SF Pro Display, semibold) paired with compact body/link typography (SF Pro Text)\n- Pill and capsule geometry as signature action language (`18px` to `980px` and circular controls)\n- Depth used sparingly; contrast and surface separation do most of the layering work\n- Multi-page color-block rhythm: black hero chapters -> pale neutral merchandising fields -> utility white retail surfaces -> dark micro-surfaces for controls\n\n## 2. Color Palette & Roles\n\n> **Source Pages:** `https://www.apple.com/`, `https://www.apple.com/environment/`, `https://www.apple.com/store`, `https://www.apple.com/shop/buy-iphone/iphone-17-pro`, `https://www.apple.com/shop/accessories/all`\n\n### Primary\n- **Absolute Black** (`#000000`): Immersive hero canvases, high-drama product chapters, deep UI anchors.\n- **Pale Apple Gray** (`#f5f5f7`): Main light surface for feature bands, comparison blocks, and editorial transitions.\n- **Near-Black Ink** (`#1d1d1f`): Primary text and dark-fill control color on light canvases.\n\n### Secondary & Accent\n- **Apple Action Blue** (`#0071e3`): Primary action fill and focus-signaling brand accent.\n- **Body Link Blue** (`#0066cc`): Inline link color optimized for long-form readability.\n- **High-Luminance Link Blue** (`#2997ff`): Bright link treatment on darker scenes where stronger contrast is required.\n\n### Surface & Background\n- **Pure White Canvas** (`#ffffff`): Retail/product-list backgrounds and dense transactional sections.\n- **Graphite Surface A** (`#272729`): Dark card and media-control context layer.\n- **Graphite Surface B** (`#262629`): Slightly deeper dark utility layer for control groupings.\n- **Graphite Surface C** (`#28282b`): Elevated dark supporting surfaces.\n- **Graphite Surface D** (`#2a2a2c`): Darkest elevated step used for separation in richer dark scenes.\n\n### Neutrals & Text\n- **Secondary Neutral Gray** (`#6e6e73`): Body secondary copy, helper descriptions, tertiary metadata.\n- **Soft Border Gray** (`#d2d2d7`): Dividers, subtle outlines, and muted utility containment.\n- **Mid Border Gray** (`#86868b`): Stronger field outlines in product-configuration and filter contexts.\n- **Utility Dark Gray** (`#424245`): Dark-neutral text/surface crossover in store contexts.\n\n### Semantic & Accent\n- **Selection/Focus Signal** (`#0071e3`): Shared focus and selected-state signal across marketing and commerce contexts.\n- **Error/Warning/Success**: No distinct semantic palette was consistently visible in the extracted surface set.\n\n### Gradient System\n- The extracted pages are overwhelmingly solid-surface driven. Visual richness comes from photography and finish rendering rather than persistent UI gradients.\n\n## 3. Typography Rules\n\n### Font Family\n- **Display Family:** `SF Pro Display`, fallbacks `SF Pro Icons, Helvetica Neue, Helvetica, Arial, sans-serif`\n- **Text Family:** `SF Pro Text`, fallbacks `SF Pro Icons, Helvetica Neue, Helvetica, Arial, sans-serif`\n- **Usage Split:** Display family handles hero/product headlines and merchandising headings; Text family handles navigation, controls, labels, and dense commerce copy.\n\n### Hierarchy\n| Role | Size | Weight | Line Height | Letter Spacing | Notes |\n|------|------|--------|-------------|----------------|-------|\n| Hero Display XL | 80px | 600 | 1.00-1.05 | -1.2px | Environment/store hero scale |\n| Hero Display L | 56px | 600 | 1.07 | -0.28px | Homepage hero moments |\n| Section Display | 48px | 500-600 | 1.08 | -0.144px | Major chapter headings |\n| Product Heading | 40px | 600 | 1.10 | normal | Product and campaign section titles |\n| Feature Display | 38px | 600 | 1.21 | 0.152px | Device and merchandising callouts |\n| Promo Display | 32px | 300-600 | 1.09-1.13 | 0.128px to 0.352px | Module-level sub-heroes |\n| Card/Product Title | 28px | 600 | 1.14 | 0.196px | Tile-level naming and key copy |\n| Utility Heading | 24px | 600 | 1.17 | 0.216px / -0.2px | Configurator and grouped content headers |\n| Link/Action Heading | 21px | 600 | 1.14-1.38 | 0.231px | Larger promotional links |\n| Subhead | 19px | 600 | 1.21 | 0.228px | Compact section intros |\n| Body Primary | 17px | 400 | 1.47 | -0.374px | Standard body and retail descriptions |\n| Body Emphasis | 17px | 600 | 1.24 | -0.374px | Emphasized labels and key values |\n| Control Label | 14px | 400-600 | 1.29-1.47 | -0.224px | Buttons, helper labels, compact nav text |\n| Micro UI | 12px | 400-600 | 1.00-1.33 | -0.12px | Fine print, micro labels |\n| Legal/Meta | 10px | 400 | 1.30-1.47 | -0.08px | Dense metadata and legal support text |\n\n### Principles\n- **Continuity across page types:** The same typographic DNA spans cinematic launches and product-purchase flows, preventing a brand split between marketing and commerce.\n- **Compression at scale:** Display tiers use tight leading and controlled tracking to feel machined and product-first.\n- **Readable density at retail depth:** SF Pro Text balances compactness with enough vertical rhythm for long product lists and option matrices.\n- **Measured weight ladder:** 600 is the dominant emphasis weight; 700 appears selectively; 300 is used sparingly for contrast in larger lines.\n\n### Note on Font Substitutes\n- Closest freely available substitutes: `Inter` for text-heavy implementation and `SF Pro Display-like` metrics approximated with `Inter Tight` for headings.\n- When substituting, increase line-height slightly (+0.02 to +0.06) on body sizes and reduce negative tracking intensity to preserve readability.\n\n## 4. Component Stylings\n\n### Buttons\n- **Primary Fill Action:** `#0071e3` background, `#ffffff` text, 8px radius, compact horizontal padding (commonly 8px 15px). Used for decisive purchase/progression actions.\n- **Dark Fill Action:** `#1d1d1f` background, `#ffffff` text, 8px radius. Used when light surfaces need a restrained high-contrast primary.\n- **Pill/Capsule Action Family:** large capsule actions at `18px`-`56px` radii and extreme pill links at `980px`. Establishes Apple\u2019s soft but precise call-to-action silhouette.\n- **Utility Filter/Button Shells:** light shells (`#fafafc` or translucent white) with subtle gray borders (`#d2d2d7` / `#86868b`) for dense configuration contexts.\n- **Pressed Behavior:** active controls commonly reduce scale or shift fill slightly to indicate physical press confirmation.\n\n### Cards & Containers\n- **Editorial/Product Cards:** light cards on `#f5f5f7` or white fields with minimal framing and image-first composition.\n- **Dark Utility Cards:** graphite steps (`#272729` to `#2a2a2c`) used for overlays, media controls, and dark-context modules.\n- **Configurator Panels:** rounded containers (often 12px-18px) with clear but restrained border definition.\n- **Carousel/Spotlight Modules:** larger rounded shells (`28px`-`36px`) for featured content lanes.\n\n### Inputs & Forms\n- **Retail Input Fields:** translucent or white backgrounds, dark text (`#1d1d1f`), border-led containment (`#86868b`).\n- **Selection Controls:** circular/toggle-like control geometry appears frequently in product selection interfaces.\n- **Density Strategy:** form fields remain visually quiet to keep device imagery and pricing hierarchy dominant.\n\n### Navigation\n- **Global Marketing Nav:** compact dark translucent bar with small-type links and restrained iconography.\n- **Store/Sub-shop Nav Layers:** additional utility bars, chips, and segmented controls for category and product narrowing.\n- **Link Hierarchy:** link blues remain the primary interactive signal while neutral text supports dense navigation sets.\n\n### Image Treatment\n- **Object-First Photography:** hardware and accessories are foregrounded on controlled solid surfaces.\n- **High-fidelity finish rendering:** reflective/material details are central to visual persuasion.\n- **Mixed framing:** full-bleed hero scenes coexist with rounded retail cards and tightly cropped merchandising thumbnails.\n\n### Other Distinctive Components\n- **Product Configurator Matrix:** option stacks and selectors combining chips, radio-style controls, and contextual pricing/summary blocks.\n- **Carousel Control Dots/Arrows:** circular control vocabulary in muted overlays for gallery progression.\n- **Environment Story Panels:** narrative chapters that blend editorial typography with cinematic product/environment visuals.\n\n## 5. Layout Principles\n\n### Spacing System\n- Base unit is effectively `8px`, but the system supports dense micro-steps for precision alignment.\n- Frequently reused spacing values across pages: `2`, `4`, `6`, `7`, `8`, `9`, `10`, `12`, `14`, `17`, `20` px.\n- Universal rhythm constants visible across both marketing and retail flows: `8px` unit scaffolding with `14-20px` utility intervals for component padding and list spacing.\n\n### Grid & Container\n- **Showcase pages:** large central columns with broad horizontal breathing room and full-width color chapters.\n- **Commerce pages:** tighter multi-column product and control grids with frequent modular stacking.\n- **Container behavior:** constrained readable core with generous outer margins at desktop widths.\n\n### Whitespace Philosophy\n- **Scene pacing:** major visual chapters use broad top/bottom breathing room.\n- **Information compaction where needed:** retail pages deliberately compress spacing to expose more actionable information per viewport.\n- **Contrast-led separation:** section transitions rely more on surface changes than decorative separators.\n\n### Border Radius Scale\n- **5px:** tiny utility links/tags and minor small shells.\n- **8px-12px:** standard controls and compact fields.\n- **16px-18px:** cards, module frames, and commerce panels.\n- **28px-36px:** larger module and spotlight containers.\n- **56px / 100px / 980px:** capsules, large pills, and signature elongated CTA forms.\n- **50%:** circular media and selection controls.\n\n## 6. Depth & Elevation\n\n| Level | Treatment | Use |\n|------|-----------|-----|\n| Level 0 | Flat neutral surfaces (`#ffffff`, `#f5f5f7`, `#000000`) | Main narrative and product stages |\n| Level 1 | Subtle border containment (`#d2d2d7`, `#86868b`) | Filters, input fields, utility cards |\n| Level 2 | Soft shadow (`rgba(0,0,0,0.08)` to `rgba(0,0,0,0.22)` where present) | Highlighted cards and elevated merchandise modules |\n| Level 3 | Dark-surface stepping (`#272729` -> `#2a2a2c`) | Overlays, media controls, dark utility clusters |\n| Accessibility | Blue focus signal (`#0071e3`) | Keyboard and selection emphasis |\n\nDepth is intentionally restrained. Apple favors tonal contrast, surface stepping, and compositional hierarchy over heavy shadow stacks.\n\n### Decorative Depth\n- Decorative depth is primarily created by photographic realism and material rendering, not synthetic UI effects.\n- Translucent overlays and glass-like utility bars provide mild atmospheric layering in navigation and controls.\n\n## 7. Do\'s and Don\'ts\n\n### Do\n- Use the neutral triad (`#000000`, `#f5f5f7`, `#ffffff`) as the structural foundation.\n- Reserve blue accents for genuine action and navigation semantics.\n- Keep typography tight and deliberate, especially at display scales.\n- Maintain the capsule/circle geometry language for controls and key actions.\n- Let product imagery carry visual drama; keep chrome understated.\n- Use border-led containment in dense retail contexts instead of heavy card ornamentation.\n- Preserve clear separation between showcase modules and transactional modules while keeping core tokens shared.\n\n### Don\'t\n- Don\u2019t introduce broad secondary accent palettes that compete with Apple blue.\n- Don\u2019t overuse shadows, glow effects, or decorative gradients in core UI chrome.\n- Don\u2019t mix unrelated font families or loosen tracking indiscriminately.\n- Don\u2019t flatten all corners to a single radius; Apple uses purposeful radius tiers.\n- Don\u2019t overload commerce modules with thick borders or loud visual effects.\n- Don\u2019t remove neutral contrast cadence between dark and light chapters.\n- Don\u2019t treat marketing and purchase flows as separate design systems.\n\n## 8. Responsive Behavior\n\n### Breakpoints\n| Name | Width | Key Changes |\n|------|-------|-------------|\n| Small Mobile | 374px and below | Tightened retail controls, single-column product stacks |\n| Mobile | 375px-640px | One-column modules, compact action rows, condensed selectors |\n| Tablet | 641px-833px | Expanded cards and mixed 1-2 column transitions |\n| Tablet Wide | 834px-1023px | More stable multi-column merchandising, larger text blocks |\n| Desktop | 1024px-1240px | Full retail layouts and product comparison structures |\n| Desktop Wide | 1241px-1440px | Marketing hero expansion and broader section spacing |\n| Large Desktop | 1441px+ | Maximum chapter breathing room and wide editorial composition |\n\n### Touch Targets\n- Primary and secondary actions are generally presented in tap-friendly pill/button geometries.\n- Circular media and selection controls align with minimum touchable intent in mobile contexts.\n- Dense commerce UI uses compact labels but maintains clear hit regions via surrounding shape padding.\n\n### Collapsing Strategy\n- Marketing hero typography scales down in discrete tiers while preserving hierarchy contrast.\n- Product and commerce grids collapse from multi-column to stacked cards with persistent selector visibility.\n- Utility navigation compresses into simpler link/control groupings while preserving key actions.\n- Option/configuration clusters become vertically sequenced to keep purchase flow linear on small screens.\n\n### Image Behavior\n- Product imagery preserves aspect and centrality through breakpoints.\n- Hero visuals remain dominant on mobile, with text repositioned around media priority.\n- Retail thumbnails stay legible via tighter crop logic and denser card stacking.\n- Image-led modules continue to anchor the rhythm as layout density increases.\n\n## 9. Agent Prompt Guide\n\n### Quick Color Reference\n- Primary action blue: **Apple Action Blue** (`#0071e3`)\n- Inline link blue: **Body Link Blue** (`#0066cc`)\n- Dark chapter canvas: **Absolute Black** (`#000000`)\n- Light chapter canvas: **Pale Apple Gray** (`#f5f5f7`)\n- Primary text on light: **Near-Black Ink** (`#1d1d1f`)\n- Secondary text: **Secondary Neutral Gray** (`#6e6e73`)\n- Retail border soft: **Soft Border Gray** (`#d2d2d7`)\n- Retail border strong: **Mid Border Gray** (`#86868b`)\n\n### Example Component Prompts\n- "Design an Apple-style product hero on a black canvas (`#000000`) with SF Pro Display semibold headline (48-56px), concise supporting copy, and two capsule CTAs using `#0071e3` and `#1d1d1f`."\n- "Create a commerce configuration panel on white (`#ffffff`) with 18px rounded cards, `#86868b` border fields, SF Pro Text 17px body copy, and compact option selectors."\n- "Build a merchandising card grid alternating `#f5f5f7` and white surfaces, with image-first cards, restrained shadows, and 14-17px SF Pro Text metadata."\n- "Generate a carousel control cluster using circular buttons (50% radius), muted gray overlays, and clear active feedback for gallery navigation."\n- "Compose a mixed marketing + retail page rhythm: dark showcase chapter -> light feature chapter -> dense product list module while keeping blue accents only for actions and links."\n\n### Iteration Guide\n1. Lock the neutral foundation first (`#000000`, `#f5f5f7`, `#ffffff`) before tuning accents.\n2. Keep blue accents scarce and purposeful; if everything is blue, hierarchy collapses.\n3. Tune typography in this order: display scale, body readability, then micro labels.\n4. Match radius by component class (field, card, capsule, circle) rather than one-size-fits-all rounding.\n5. Increase density gradually when moving from showcase sections to commerce sections.\n6. Validate that product imagery remains the strongest visual layer after each revision.\n\n### Known Gaps\n- Distinct semantic status colors (error/warning/success) were not consistently visible in the extracted page set.\n- Some interaction micro-states vary by module and are not represented as universal system tokens.\n- A few retail modules expose context-specific typography overrides that do not appear across all five pages.\n';
 
-// src/host.js
+// src/host.ts
 var name = "design-board";
 var inject = ["skills", "tools", "webServer", "connection"];
 var SOURCE_KIND = "design-board";
@@ -331,7 +353,7 @@ function apply(ctx) {
   const claimDesign = (sessionId, boardPath) => {
     if (!sessionId || !boardPath) return;
     const before = bindings.get(sessionId);
-    if (bindings.bind(sessionId, boardPath) && !before) onBind(sessionId, bindings.get(sessionId));
+    if (bindings.bind(sessionId, boardPath) && !before) onBind(sessionId, bindings.get(sessionId) ?? boardPath);
   };
   const sessionCwd = (session) => {
     const directory = ctx.get("workingDirectory");
@@ -340,6 +362,7 @@ function apply(ctx) {
   const claimPresentedFiles = (session, files) => {
     if (!session?.id || session.header?.origin === "subagent" || bindings.get(session.id) || !Array.isArray(files)) return;
     for (const file of files) {
+      if (!isRecord(file)) continue;
       const boardPath = boardPathOfDesignFile(file?.path, sessionCwd(session));
       if (boardPath) {
         claimDesign(session.id, boardPath);
@@ -357,7 +380,7 @@ function apply(ctx) {
   let admit;
   ctx.inject?.(["connection", "connection.authentication"], (connectionCtx) => {
     const connection = connectionCtx.get("connection");
-    if (typeof connection?.admit === "function") admit = (request) => connection.admit(request);
+    if (typeof connection?.admit === "function") admit = connection.admit.bind(connection);
     return () => {
       admit = void 0;
     };

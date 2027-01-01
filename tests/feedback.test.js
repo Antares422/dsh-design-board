@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { buildFeedback } from '../src/feedback.js'
+import { buildFeedback } from '../src/shared/feedback.ts'
 
 const frameB = { id: 'b', title: '方案 B', file: 'b.html' }
 
@@ -100,7 +100,7 @@ test('矩形标注没有备注时写成自闭合，仍带圈中的元素', () =>
   assert.match(out, /<annotation type="rect" covers="h1（标题）"\/>/)
 })
 
-import { buildPreset } from '../src/feedback.js'
+import { buildPreset } from '../src/shared/feedback.ts'
 
 test('设计体系标记带 id 和名称，名称里的引号被转义；不选时为空串', () => {
   assert.equal(buildPreset({ id: 'airbnb', name: 'Airbnb' }), '<design-preset id="airbnb" name="Airbnb"/>')

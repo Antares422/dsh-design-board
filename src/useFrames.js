@@ -1,6 +1,6 @@
 import { decodeText } from './decodeText.js'
 import { useEffect, useRef, useState } from 'react'
-import { dirOf } from './paths.js'
+import { dirOf } from './shared/paths.ts'
 import { normalizeManifest, manifestFromListing, fillFromHtml } from './manifest.js'
 import { withFrameScripts } from './frameScript.js'
 import { validateFrame } from './validate.js'

@@ -1,5 +1,5 @@
 import data from './presetPages.json'
-import { renderPage } from './presetPage.js'
+import { renderPage } from './presets/presetPage.ts'
 
 export const ARTIFACTS = [
   ['landing', '落地页'], ['deck', '演示文稿'], ['email', '邮件'], ['form', '表单'], ['newsletter', '简报'], ['poster', '海报'],

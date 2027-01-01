@@ -1,5 +1,5 @@
 // Browser half: bundle src/ into client.js wrapped for DSH's __ModuleLoader__ (React shared from host; xyflow etc. inlined).
-// Host half: bundle src/host.js into index.js with skills/*.md inlined.
+// Host half: bundle src/host.ts into index.js with skills/*.md inlined.
 import { build } from 'esbuild'
 import { readFileSync, writeFileSync } from 'node:fs'
 
@@ -27,13 +27,13 @@ writeFileSync('client.js', code)
 console.log(`client.js ${(code.length / 1024).toFixed(0)} KB`)
 
 await build({
-  entryPoints: ['src/host.js'],
+  entryPoints: ['src/host.ts'],
   outfile: 'index.js',
   bundle: true,
   format: 'esm',
   platform: 'node',
   target: 'es2022',
   loader: { '.md': 'text' },
-  banner: { js: '/* Generated file, do not edit by hand: source lives in src/host.js and skills/, run npm run build to regenerate. */' },
+  banner: { js: '/* Generated file, do not edit by hand: source lives in src/host.ts and skills/, run npm run build to regenerate. */' },
 })
 console.log('index.js')

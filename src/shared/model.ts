@@ -1,0 +1,58 @@
+export interface Frame {
+  id: string
+  title: string
+  file: string
+  width?: number
+  height?: number
+  page?: string
+  auto?: boolean
+}
+
+export interface Page { id: string; name: string }
+export interface Preset { id?: string; name?: string; version?: string }
+export interface Manifest {
+  title: string
+  source?: string
+  version?: string
+  status?: string
+  updatedAt?: string
+  preset?: Preset
+  previous?: { version?: string; source?: string }
+  frames: Frame[]
+  pages: Page[]
+  notes: { id: string; text: string; kind: 'sticky' | 'title'; page?: string; x: number; y: number }[]
+}
+
+export interface Selection {
+  frameId: string
+  failed?: boolean
+  selector?: string
+  tag?: string
+  text?: string
+  via?: string
+}
+
+export interface Annotation {
+  frameId?: string | null
+  type: string
+  covers?: { selector: string; text?: string }[]
+  stale?: boolean
+  note?: string
+}
+
+export interface RejectedFrame extends Frame {
+  issues: { code: string; message: string }[]
+}
+
+export interface Feedback {
+  board?: string | null
+  frames?: Frame[]
+  selections?: Selection[]
+  annotations?: Annotation[]
+  note?: string
+  rejected?: RejectedFrame[]
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}

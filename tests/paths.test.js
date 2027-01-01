@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { win32 } from 'node:path'
-import { pathOfAddress, parseFileAddress, workspaceLocation, dirOf } from '../src/paths.js'
+import { pathOfAddress, parseFileAddress, workspaceLocation, dirOf } from '../src/shared/paths.ts'
 
 test('会话地址取会话内相对路径', () => {
   assert.equal(pathOfAddress('dsh-resource://file/session/s1/design/board.json'), 'design/board.json')

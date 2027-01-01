@@ -1,11 +1,11 @@
 // 把 OpenDesign 预设（~/.agents/opendesign-presets）整理进插件：每套留 DESIGN.md / tokens.css / components.html / components.manifest.json，
 // 并生成 presets/index.json（宿主半的 design_preset 工具用）和 src/presets.json（看板预设库用，只含预览所需的字段）。
-// 用法：node scripts/build-presets.mjs [源目录]
+// 用法：npm run presets -- [源目录]
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { renderPage, splitPage } from '../src/presetPage.js'
+import { renderPage, splitPage } from '../src/presets/presetPage.ts'
 
 const SRC = process.argv[2] || join(homedir(), '.agents/opendesign-presets')
 const OUT = fileURLToPath(new URL('../presets/', import.meta.url))

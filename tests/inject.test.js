@@ -1,23 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import * as hostMod from '../index.js'
 import { Readable } from 'node:stream'
 
-test('host injects connection statically and the 0.2.3 authentication service dynamically', async () => {
-  const source = await readFile(new URL('../src/host.js', import.meta.url), 'utf8')
-  const match = /export const inject = \[([^\]]*)\]/.exec(source)
-  assert.ok(match, 'inject export missing')
-  assert.match(match[1], /['"]connection['"]/)
-  assert.doesNotMatch(match[1], /connection\.authentication/)
-  assert.match(source, /ctx\.inject(?:\?\.)?\(\[[^\]]*['"]connection['"][^\]]*['"]connection\.authentication['"]/)
-
-  const hostMod = await import(new URL('../index.js', import.meta.url).href)
+test('host injects connection statically and leaves authentication optional', () => {
   assert.ok(hostMod.inject.includes('connection'))
   assert.ok(!hostMod.inject.includes('connection.authentication'))
 })
 
-test('built host resolves connection.admit via injected sub-context without throwing def-site error', async () => {
-  const hostMod = await import(new URL('../index.js', import.meta.url).href)
+test('routes use fallback admission before injection and after disposal, and scoped admit while active', async () => {
+  let activate
   const routes = new Map()
   let admitResult = { rejection: 503 }
   const available = new Set(['skills', 'tools', 'webServer', 'connection', 'connection.authentication'])
@@ -27,6 +19,7 @@ test('built host resolves connection.admit via injected sub-context without thro
       if (service === 'webServer') return { register: ({ path, handler }) => { routes.set(path, handler); return () => {} } }
       if (service === 'connection') {
         return {
+          requestRejection: () => 401,
           admit() {
             if (!injected.has('connection.authentication')) {
               throw new Error('cannot get property "connection.authentication" without inject')
@@ -39,12 +32,9 @@ test('built host resolves connection.admit via injected sub-context without thro
     },
     effect(fn) { fn() },
     inject(deps, cb) {
-      if (!deps.every(dep => available.has(dep))) return () => {}
-      let dispose
-      queueMicrotask(() => {
-        dispose = cb(makeCtx(new Set([...injected, ...deps])))
-      })
-      return () => dispose?.()
+      assert.deepEqual(deps, ['connection', 'connection.authentication'])
+      assert.ok(deps.every(dep => available.has(dep)))
+      activate = () => cb(makeCtx(new Set([...injected, ...deps])))
     },
     on() {},
     skills: { register: () => () => {} },
@@ -55,22 +45,28 @@ test('built host resolves connection.admit via injected sub-context without thro
   assert.throws(() => rootCtx.get('connection').admit({}), /connection\.authentication/)
 
   hostMod.apply(rootCtx)
-  await new Promise(resolve => queueMicrotask(resolve))
 
-  const hit = async (body) => {
+  const hit = async (body, route = 'context') => {
     const req = Readable.from([JSON.stringify(body)])
     req.method = 'POST'
-    req.url = '/dsh-design-board/context'
+    req.url = '/dsh-design-board/' + route
     let status = 0
     let out = ''
-    await routes.get('/dsh-design-board/context')(req, {
+    await routes.get(req.url)(req, {
       writeHead(s) { status = s },
       end(c = '') { out += c },
     })
     return { status, out }
   }
 
+  for (const route of ['context', 'binding']) {
+    assert.deepEqual(await hit({}, route), { status: 401, out: 'unauthorized' })
+  }
+  const dispose = activate()
+  assert.deepEqual(await hit({}, 'binding'), { status: 503, out: 'authentication unavailable' })
   assert.deepEqual(await hit({ sessionId: 's1', text: 'x' }), { status: 503, out: 'authentication unavailable' })
   admitResult = { peer: { id: 'p1' } }
   assert.deepEqual(await hit({ sessionId: 's1', text: 'ok' }), { status: 204, out: '' })
+  dispose()
+  assert.deepEqual(await hit({}), { status: 401, out: 'unauthorized' })
 })
