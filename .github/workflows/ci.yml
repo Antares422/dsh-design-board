@@ -16,5 +16,28 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
       - run: npm run build
       - run: npm test
+
+  e2e-chromium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e
+        env:
+          E2E_ARTIFACT_DIR: e2e-screenshots
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-chromium-screenshots
+          path: e2e-screenshots/*.png
+          if-no-files-found: ignore
