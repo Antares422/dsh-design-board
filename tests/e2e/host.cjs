@@ -88,6 +88,12 @@ async function setup(t, { binary = 'Uint8Array', clientCode = client, directory 
       },
       changes: () => undefined,
     }
+    addEventListener('message', event => {
+      if (window.probes && event.data?.dsb === 'probed' && event.isTrusted) {
+        event.stopImmediatePropagation()
+        window.probes.push(event)
+      }
+    })
     window.plugin.apply({
       get: key => key === 'remote:workspaceFiles' ? workspaceFiles : undefined,
       sessions: { list: { getSnapshot: () => ({ byId: { demo: { cwd: '/work' }, other: { cwd: '/work' } } }) } },

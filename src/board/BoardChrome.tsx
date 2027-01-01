@@ -76,7 +76,7 @@ function ZoomControls({ rf }: Pick<View, 'rf'>) {
 
 export type Controls = ReturnType<typeof useControls>
 export function useControls({rf}: View, {rootRef, immersive, setImmersive, escapeRef}: Bridge,
-  {editing, setEditing, setTool, setSelections}: SelectionState, {exportOpen, setExportOpen}: BoardExport) {
+  {editing, setEditing, setTool, setSelections, selectionSeq}: SelectionState, {exportOpen, setExportOpen}: BoardExport) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   // 备注输入框卸载后焦点会掉到 body，快捷键和 Esc 就收不到了：把焦点还给看板
@@ -87,6 +87,7 @@ export function useControls({rf}: View, {rootRef, immersive, setImmersive, escap
   }, [editing])
 
   const exitOrCancel = () => {
+    selectionSeq.current++
     if (exportOpen) setExportOpen(false)
     else if (immersive) setImmersive(null)
     else if (pickerOpen) setPickerOpen(false)
@@ -114,7 +115,7 @@ export function useControls({rf}: View, {rootRef, immersive, setImmersive, escap
     }
   }
 
-  return { pickerOpen, setPickerOpen, menuOpen, setMenuOpen, onKeyDown }
+  return { pickerOpen, setPickerOpen, menuOpen, setMenuOpen, onKeyDown, selectionSeq }
 }
 
 export function Header({input, view, controls, output, immersiveFrame, currentPreset}: {
@@ -129,7 +130,7 @@ export function Header({input, view, controls, output, immersiveFrame, currentPr
   return <>
     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', fontSize: 13, borderBottom: `1px solid ${BORDER}`, whiteSpace: 'nowrap' }}>
       {!isBound && onBack && (
-        <button type="button" title="返回设计目录" aria-label="返回设计目录" style={{ ...ICON_BUTTON, flex: 'none' }} onClick={onBack}>
+        <button type="button" title="返回设计目录" aria-label="返回设计目录" style={{ ...ICON_BUTTON, flex: 'none' }} onClick={() => { controls.selectionSeq.current++; onBack() }}>
           <Icon name="back" size={16} />
         </button>
       )}
@@ -170,7 +171,7 @@ export function Header({input, view, controls, output, immersiveFrame, currentPr
         {pages.map(p => (
           <button
             key={p.id} type="button" className="dsb-topbar-pill" data-open={p.id === shownPage ? 'true' : 'false'}
-            onMouseDown={(e) => e.preventDefault()} onClick={() => setPageId(p.id)}
+            onMouseDown={(e) => e.preventDefault()} onClick={() => { controls.selectionSeq.current++; setPageId(p.id) }}
             style={{ flex: 'none', height: 28, padding: '0 12px', fontSize: 12 }}
           >{p.name}</button>
         ))}

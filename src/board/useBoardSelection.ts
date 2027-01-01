@@ -15,19 +15,20 @@ export function useSelectionState({boardPath, isBound, onCommitBind}: BoardInput
   const [tool, setTool] = useState<Tool>('select')
   const [hover, setHover] = useState<Hover | null>(null)
   const [selections, setSelections] = useState<Picked[]>([])
+  const selectionSeq = useRef(0)
   const selectionsRef = useRef(selections)
   selectionsRef.current = selections
   const commitBindRef = useRef<(() => boolean) | null>(null)
   commitBindRef.current = !isBound && onCommitBind ? onCommitBind : null
   const [annotations, setAnnotations] = useAnnotations(boardPath)
   const [editing, setEditing] = useState<string | null>(null)
-  return { tool, setTool, hover, setHover, selections, setSelections, selectionsRef, commitBindRef,
+  return { tool, setTool, hover, setHover, selections, setSelections, selectionSeq, selectionsRef, commitBindRef,
     annotations, setAnnotations, editing, setEditing }
 }
 
 export function useBoardSelection({isBound, boardPath, syncFeedback, syncBoard}: BoardInput,
   selection: SelectionState, view: View, bridge: Bridge) {
-  const { selections, setSelections, selectionsRef, commitBindRef, annotations, setAnnotations, setEditing, setHover } = selection
+  const { selections, setSelections, selectionSeq, selectionsRef, commitBindRef, annotations, setAnnotations, setEditing, setHover } = selection
   const { boxes, state, manifest, rejected } = view
   const { ask, probeHover, cancelHover } = bridge
   const hoverAt = useCallback((frameId: string, x: number, y: number) => {
@@ -45,10 +46,11 @@ export function useBoardSelection({isBound, boardPath, syncFeedback, syncBoard}:
   const clearHover = useCallback(() => { cancelHover(); setHover(null) }, [cancelHover])
   useLayoutEffect(() => {
     clearHover()
-    return cancelHover
+    return () => { selectionSeq.current++; cancelHover() }
   }, [selection.tool, view.shownPage, clearHover, cancelHover])
 
   const pickAt = useCallback(async (frameId: string, x: number, y: number, options?: {single: boolean} | boolean) => {
+    const token = ++selectionSeq.current
     const single = typeof options === 'object' ? options?.single : options === false
     const list = selectionsRef.current
     const hitSelected = findHitSelection(list, frameId, { x, y })
@@ -63,6 +65,7 @@ export function useBoardSelection({isBound, boardPath, syncFeedback, syncBoard}:
     }
 
     const reply = await ask(frameId, { dsb: 'probe', x, y })
+    if (token !== selectionSeq.current) return
     const el = reply && reply.el
     if (!el) return
     const key = `${frameId}|${el.selector}|${Math.round(el.rect.x)},${Math.round(el.rect.y)}`
@@ -75,9 +78,10 @@ export function useBoardSelection({isBound, boardPath, syncFeedback, syncBoard}:
   }, [ask])
 
   const pickBox = useCallback(async (frameId: string, box: Rect, options?: {single: boolean}) => {
+    const token = ++selectionSeq.current
     const single = typeof options === 'object' ? options?.single : false
     const reply = await ask(frameId, { dsb: 'list' })
-    if (!reply || !reply.els) return
+    if (token !== selectionSeq.current || !reply?.els) return
     const covered = pickCovered(reply.els, box, 50)
     const list = selectionsRef.current
     if (!covered.length) {

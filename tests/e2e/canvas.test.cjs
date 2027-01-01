@@ -56,14 +56,9 @@ async function holdProbes(page) {
   await page.getByTitle('切换到深色').nth(1).waitFor()
   await page.evaluate(() => {
     window.probes = []
-    addEventListener('message', event => {
-      if (event.data?.dsb !== 'probed' || !event.isTrusted) return
-      event.stopImmediatePropagation()
-      probes.push(event)
-    }, true)
     window.deliver = index => {
       const { data, source } = probes[index]
-      dispatchEvent(new MessageEvent('message', { data, source }))
+      dispatchEvent(new MessageEvent('message', { data: { ...data, dsb: 'probed' }, source }))
     }
     window.point = (type, index = 0) => {
       const iframe = document.querySelectorAll('.react-flow__node iframe')[index]
@@ -91,4 +86,33 @@ test('同一动画帧合并 hover，离开后丢弃迟到的探针', async t => 
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   assert.equal(await page.evaluate(() => probes.length), 1)
   assert.equal(await page.locator('.react-flow__node iframe + div + div').count(), 0)
+})
+
+test('Esc、工具切换和更新的点击使旧选取失效', async t => {
+  const { page, enter } = await setup(t, { directory: true })
+  await enter()
+  await holdProbes(page)
+  const selected = page.locator('.react-flow__node span').getByText(/^button$/i)
+  for (const [index, key] of ['Escape', 'h'].entries()) {
+    await page.evaluate(() => {
+      document.querySelector('.dsb-root').focus()
+      point('click')
+    })
+    await page.waitForFunction(i => probes.length > i, index)
+    await page.keyboard.press(key)
+    await page.evaluate(i => deliver(i), index)
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    assert.equal(await selected.count(), 0)
+    assert.equal(await page.evaluate(() => face('demo').getDesignPath() || null), null)
+    await page.keyboard.press('v')
+  }
+  await page.evaluate(() => { point('click'); point('click', 1) })
+  await page.waitForFunction(() => probes.length === 4)
+  await page.evaluate(() => {
+    probes.sort((a, b) => a.data.id - b.data.id)
+    deliver(3)
+    deliver(2)
+  })
+  await page.locator('.react-flow__node').nth(1).getByText(/^button$/i).waitFor()
+  assert.equal(await selected.count(), 1)
 })

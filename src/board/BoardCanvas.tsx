@@ -48,7 +48,7 @@ export function BoardCanvas({view, controls, selection, bridge, output, boxOf, c
   boxOf: ReturnType<typeof useBoardSelection>['boxOf']; children: React.ReactNode
 }) {
   const {rf, pageFrames, nodes, saveViewport} = view
-  const {tool, selectionsRef, setSelections, commitBindRef} = selection
+  const {tool, selectionSeq, selectionsRef, setSelections, commitBindRef} = selection
   const {ask, immersive} = bridge
   const {exportOpen} = output
   const {pickerOpen, menuOpen} = controls
@@ -106,6 +106,7 @@ export function BoardCanvas({view, controls, selection, bridge, output, boxOf, c
     }
 
     if (wasDragged && currentMarquee && currentMarquee.w > 2 && currentMarquee.h > 2) {
+      const token = ++selectionSeq.current
       const hits = intersectFramesWithMarquee(currentMarquee, pageFrames, boxOf)
       if (!hits.length) {
         if (single) setSelections([])
@@ -123,6 +124,7 @@ export function BoardCanvas({view, controls, selection, bridge, output, boxOf, c
           ...el,
         }))
       }))
+      if (token !== selectionSeq.current) return
       const newItems = frameResults.flat()
       if (!newItems.length) {
         if (single) setSelections([])
