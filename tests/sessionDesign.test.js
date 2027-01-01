@@ -522,3 +522,14 @@ test('invalid persisted bindings are ignored and failed removal cannot restore a
   assert.equal(bindings.get('s'), undefined)
   assert.equal(bindings.bind('s', 'design/two/board.json'), true)
 })
+
+test('storage read error is treated as unknown and cannot overwrite an existing binding', () => {
+  let writes = 0
+  const bindings = createSessionDesignBindings({
+    getItem: () => { throw new Error('IO error') },
+    setItem: () => { writes += 1 },
+  })
+  assert.equal(bindings.get('s'), undefined)
+  assert.equal(bindings.bind('s', 'design/other/board.json'), false)
+  assert.equal(writes, 0)
+})

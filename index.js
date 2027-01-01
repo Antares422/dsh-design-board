@@ -20,7 +20,9 @@ function createPresetRunner(dirUrl) {
     if (!Array.isArray(data) || !data.every(isPresetEntry)) throw new Error("\u9884\u8BBE\u7D22\u5F15\u683C\u5F0F\u65E0\u6548");
     return index = data;
   };
-  return async function run({ action, id, part = "design", query }) {
+  return async function run(rawArgs) {
+    if (!isRecord(rawArgs)) throw new Error("\u53C2\u6570\u683C\u5F0F\u65E0\u6548");
+    const { action, id, part = "design", query } = rawArgs;
     const all = await loadIndex();
     if (action === "list") {
       const q = String(query || "").trim().toLowerCase();
@@ -31,7 +33,7 @@ function createPresetRunner(dirUrl) {
     if (action !== "read") throw new Error("action \u53EA\u80FD\u662F list \u6216 read");
     const entry = all.find((e) => e.id === id);
     if (!entry) throw new Error(`\u6CA1\u6709\u8BBE\u8BA1\u4F53\u7CFB\u300C${id}\u300D\uFF0C\u5148\u7528 action:"list" \u67E5\u770B`);
-    if (!Object.hasOwn(PARTS, part)) throw new Error(`part \u53EA\u80FD\u662F ${Object.keys(PARTS).join(" / ")}`);
+    if (typeof part !== "string" || !Object.hasOwn(PARTS, part)) throw new Error(`part \u53EA\u80FD\u662F ${Object.keys(PARTS).join(" / ")}`);
     const file = PARTS[part];
     try {
       return await readFile(fileURLToPath(new URL(`${entry.id}/${file}`, dirUrl)), "utf8");
@@ -114,12 +116,13 @@ var buildBoardBinding = (boardPath) => {
 var KEY_PREFIX = "design-board:session:";
 var DESIGN_FILE = /\.(?:html?)$/i;
 var storageValue = (storage, key) => {
+  if (!storage) return { kind: "missing" };
   try {
-    const boardPath = normalizeBinding(storage?.getItem(key));
-    if (boardPath) return { kind: "bound", boardPath };
+    const boardPath = normalizeBinding(storage.getItem(key));
+    return boardPath ? { kind: "bound", boardPath } : { kind: "missing" };
   } catch {
+    return { kind: "unknown" };
   }
-  return { kind: "missing" };
 };
 var saveStorageValue = (storage, key, value) => {
   try {
@@ -224,9 +227,12 @@ function createSessionDesignBindings(storage = defaultStorage()) {
     bind(sessionId, boardPath) {
       const normalized = normalizeBinding(boardPath);
       if (!sessionId || !normalized) return false;
-      const current = this.get(sessionId);
-      if (current && current !== normalized) return false;
-      if (current === normalized) return true;
+      const state = bindings.get(sessionId) ?? storageValue(storage, keyOf(sessionId));
+      if (state.kind === "unknown") return false;
+      if (state.kind === "bound") {
+        bindings.set(sessionId, state);
+        return state.boardPath === normalized;
+      }
       bindings.set(sessionId, { kind: "bound", boardPath: normalized });
       saveStorageValue(storage, keyOf(sessionId), normalized);
       notify(sessionId, normalized);
@@ -321,6 +327,7 @@ var hiddenMessage = (text2) => Object.freeze({
   source: Object.freeze({ kind: SOURCE_KIND })
 });
 var text = (_args, value) => [{ type: "text", text: value }];
+var isRejectionStatus = (value) => value === 401 || value === 403 || value === 503;
 var writeRejection = (res, status) => {
   res.writeHead(status, { "Cache-Control": "no-store" });
   res.end(status === 401 ? "unauthorized" : status === 503 ? "authentication unavailable" : "forbidden");
@@ -346,7 +353,8 @@ function apply(ctx) {
     const persistence = ctx.get("sessionPersistence");
     if (!persistence) return false;
     const stored = await persistence.stat?.(sessionId);
-    if (!stored?.header) return true;
+    if (stored === void 0) return true;
+    if (!isRecord(stored) || !isRecord(stored.header)) return false;
     const meta = (ctx.get("sessionProjections")?.getProjectionsFromCache?.(stored.header, ["sessionListMetadata"]) ?? ctx.get("sessionProjectionCache")?.cachedSnapshot?.(stored.header))?.values?.sessionListMetadata;
     return meta?.blank === true;
   };
@@ -386,23 +394,24 @@ function apply(ctx) {
     };
   });
   const withAdmission = (handler) => (req, res) => {
+    const deny = (s2) => s2 === void 0 ? void 0 : isRejectionStatus(s2) ? s2 : 503;
+    const fb = () => {
+      const conn = ctx.get("connection");
+      return typeof conn?.requestRejection === "function" ? deny(conn.requestRejection(req)) : void 0;
+    };
     if (admit) {
-      const admission = admit(req);
-      if (admission && "rejection" in admission) {
-        writeRejection(res, admission.rejection);
-        return;
+      let a;
+      try {
+        a = admit(req);
+      } catch {
+        return writeRejection(res, 503);
       }
-    } else {
-      const connection = ctx.get("connection");
-      if (connection && typeof connection.requestRejection === "function") {
-        const status = connection.requestRejection(req);
-        if (status) {
-          writeRejection(res, status);
-          return;
-        }
-      }
+      if (isRecord(a) && "rejection" in a) return writeRejection(res, deny(a.rejection) ?? 503);
+      if (isRecord(a) && "peer" in a) return handler(req, res);
+      return writeRejection(res, fb() ?? 503);
     }
-    return handler(req, res);
+    const s = fb();
+    return s ? writeRejection(res, s) : handler(req, res);
   };
   ctx.effect(() => ctx.get("webServer").register({
     kind: "exact",

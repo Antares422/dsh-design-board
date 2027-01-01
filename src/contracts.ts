@@ -6,6 +6,7 @@ export interface StorageAdapter {
 
 export type Binding =
   | { kind: 'missing' }
+  | { kind: 'unknown' }
   | { kind: 'cleared' }
   | { kind: 'bound'; boardPath: string }
 
@@ -18,7 +19,8 @@ export interface ResponseWriter {
   end(body?: string): void
 }
 export type Handler = (req: RequestStream, res: ResponseWriter) => void | Promise<void>
-export type Admit = (request: RequestStream) => { rejection: number } | { peer: unknown } | undefined
+export type RejectionStatus = 401 | 403 | 503
+export type Admit = (request: RequestStream) => { rejection: RejectionStatus } | { peer: unknown }
 
 interface SessionEvent {
   type: string
@@ -61,7 +63,7 @@ interface Services {
     cachedSnapshot?(session: Session): Snapshot | undefined
     getProjectionsFromCache?(header: unknown, keys: string[]): Snapshot | undefined
   }
-  sessionPersistence?: { stat?(id: string): Promise<{ header?: unknown } | undefined> }
+  sessionPersistence?: { stat?(id: string): Promise<{ header: unknown } | undefined> }
   sessionProjectionCache?: { cachedSnapshot?(header: unknown): Snapshot | undefined }
 }
 
@@ -70,7 +72,7 @@ interface Step {
   step: number
   signal: { aborted: boolean }
 }
-type Decision = { kind: 'reject' } | { kind: 'continue'; messages: readonly unknown[] }
+type Decision = { kind: 'reject' } | { kind: 'enter'; messages: readonly unknown[] }
 export interface HostContext {
   get<K extends keyof Services>(key: K): Services[K]
   inject?(names: string[], setup: (ctx: Pick<HostContext, 'get'>) => Dispose): Dispose
@@ -85,7 +87,7 @@ export interface HostContext {
       description: string
       parameters: Record<string, unknown>
       output: { schema: { type: 'string' }; render(args: unknown, value: string): { type: 'text'; text: string }[] }
-      execute(args: PresetArgs): Promise<string>
+      execute(args: unknown): Promise<string>
     }): Dispose
   }
 }

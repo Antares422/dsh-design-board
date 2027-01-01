@@ -67,6 +67,13 @@ test('routes use fallback admission before injection and after disposal, and sco
   assert.deepEqual(await hit({ sessionId: 's1', text: 'x' }), { status: 503, out: 'authentication unavailable' })
   admitResult = { peer: { id: 'p1' } }
   assert.deepEqual(await hit({ sessionId: 's1', text: 'ok' }), { status: 204, out: '' })
+  // Unknown / malformed admit results must fail closed instead of allowing requests through.
+  for (const bad of [undefined, null, {}, 'bad']) {
+    admitResult = bad
+    assert.deepEqual(await hit({ sessionId: 's1', text: 'nope' }), { status: 401, out: 'unauthorized' })
+  }
+  admitResult = { rejection: '401' }
+  assert.deepEqual(await hit({ sessionId: 's1', text: 'nope' }), { status: 503, out: 'authentication unavailable' })
   dispose()
   assert.deepEqual(await hit({}), { status: 401, out: 'unauthorized' })
 })

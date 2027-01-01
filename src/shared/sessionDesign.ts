@@ -8,11 +8,11 @@ const KEY_PREFIX = 'design-board:session:'
 const DESIGN_FILE = /\.(?:html?)$/i
 
 const storageValue = (storage: Storage, key: string): Binding => {
+  if (!storage) return { kind: 'missing' }
   try {
-    const boardPath = normalizeBinding(storage?.getItem(key))
-    if (boardPath) return { kind: 'bound', boardPath }
-  } catch { /* 存储不可用 */ }
-  return { kind: 'missing' }
+    const boardPath = normalizeBinding(storage.getItem(key))
+    return boardPath ? { kind: 'bound', boardPath } : { kind: 'missing' }
+  } catch { return { kind: 'unknown' } }
 }
 
 const saveStorageValue = (storage: Storage, key: string, value: string) => {
@@ -124,9 +124,12 @@ export function createSessionDesignBindings(storage: Storage = defaultStorage())
     bind(sessionId: string, boardPath: unknown) {
       const normalized = normalizeBinding(boardPath)
       if (!sessionId || !normalized) return false
-      const current = this.get(sessionId)
-      if (current && current !== normalized) return false
-      if (current === normalized) return true
+      const state = bindings.get(sessionId) ?? storageValue(storage, keyOf(sessionId))
+      if (state.kind === 'unknown') return false
+      if (state.kind === 'bound') {
+        bindings.set(sessionId, state)
+        return state.boardPath === normalized
+      }
       bindings.set(sessionId, { kind: 'bound', boardPath: normalized })
       saveStorageValue(storage, keyOf(sessionId), normalized)
       notify(sessionId, normalized)

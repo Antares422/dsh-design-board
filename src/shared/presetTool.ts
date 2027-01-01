@@ -1,4 +1,3 @@
-import type { PresetArgs } from '../contracts.ts'
 import { isRecord } from './model.ts'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -21,7 +20,9 @@ export function createPresetRunner(dirUrl: URL) {
     return (index = data)
   }
 
-  return async function run({ action, id, part = 'design', query }: PresetArgs) {
+  return async function run(rawArgs: unknown) {
+    if (!isRecord(rawArgs)) throw new Error('参数格式无效')
+    const { action, id, part = 'design', query } = rawArgs
     const all = await loadIndex()
     if (action === 'list') {
       const q = String(query || '').trim().toLowerCase()
@@ -33,7 +34,7 @@ export function createPresetRunner(dirUrl: URL) {
     // id 必须出自索引，防止用 ../ 读到目录外的文件
     const entry = all.find(e => e.id === id)
     if (!entry) throw new Error(`没有设计体系「${id}」，先用 action:"list" 查看`)
-    if (!Object.hasOwn(PARTS, part)) throw new Error(`part 只能是 ${Object.keys(PARTS).join(' / ')}`)
+    if (typeof part !== 'string' || !Object.hasOwn(PARTS, part)) throw new Error(`part 只能是 ${Object.keys(PARTS).join(' / ')}`)
     const file = PARTS[part as keyof typeof PARTS]
     try {
       return await readFile(fileURLToPath(new URL(`${entry.id}/${file}`, dirUrl)), 'utf8')

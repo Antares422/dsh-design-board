@@ -1,4 +1,4 @@
-import type { Admit, Handler, HostContext, ResponseWriter, Session } from './contracts.ts'
+import type { Admit, Handler, HostContext, RejectionStatus, ResponseWriter, Session } from './contracts.ts'
 import { isRecord } from './shared/model.ts'
 import { createPresetRunner, PARTS } from './shared/presetTool.ts'
 import { createContextStore, createContextHandler } from './shared/hiddenContext.ts'
@@ -21,7 +21,10 @@ const hiddenMessage = (text: string) => Object.freeze({
 
 const text = (_args: unknown, value: string) => [{ type: 'text' as const, text: value }]
 
-const writeRejection = (res: ResponseWriter, status: number) => {
+const isRejectionStatus = (value: unknown): value is RejectionStatus =>
+  value === 401 || value === 403 || value === 503
+
+const writeRejection = (res: ResponseWriter, status: RejectionStatus) => {
   res.writeHead(status, { 'Cache-Control': 'no-store' })
   res.end(status === 401 ? 'unauthorized' : status === 503 ? 'authentication unavailable' : 'forbidden')
 }
@@ -47,8 +50,9 @@ export function apply(ctx: HostContext) {
     }
     const persistence = ctx.get('sessionPersistence')
     if (!persistence) return false
-    const stored = await persistence.stat?.(sessionId)
-    if (!stored?.header) return true
+    const stored: unknown = await persistence.stat?.(sessionId)
+    if (stored === undefined) return true
+    if (!isRecord(stored) || !isRecord(stored.header)) return false
     const meta = (ctx.get('sessionProjections')?.getProjectionsFromCache?.(stored.header, ['sessionListMetadata'])
       ?? ctx.get('sessionProjectionCache')?.cachedSnapshot?.(stored.header))?.values?.sessionListMetadata
     return meta?.blank === true
@@ -86,23 +90,21 @@ export function apply(ctx: HostContext) {
     return () => { admit = undefined }
   })
   const withAdmission = (handler: Handler): Handler => (req, res) => {
-    if (admit) {
-      const admission = admit(req)
-      if (admission && 'rejection' in admission) {
-        writeRejection(res, admission.rejection)
-        return
-      }
-    } else {
-      const connection = ctx.get('connection')
-      if (connection && typeof connection.requestRejection === 'function') {
-        const status = connection.requestRejection(req)
-        if (status) {
-          writeRejection(res, status)
-          return
-        }
-      }
+    const deny = (s: unknown): RejectionStatus | undefined =>
+      s === undefined ? undefined : isRejectionStatus(s) ? s : 503
+    const fb = () => {
+      const conn = ctx.get('connection')
+      return typeof conn?.requestRejection === 'function' ? deny(conn.requestRejection(req)) : undefined
     }
-    return handler(req, res)
+    if (admit) {
+      let a: unknown
+      try { a = admit(req) } catch { return writeRejection(res, 503) }
+      if (isRecord(a) && 'rejection' in a) return writeRejection(res, deny(a.rejection) ?? 503)
+      if (isRecord(a) && 'peer' in a) return handler(req, res)
+      return writeRejection(res, fb() ?? 503)
+    }
+    const s = fb()
+    return s ? writeRejection(res, s) : handler(req, res)
   }
   ctx.effect(() => ctx.get('webServer').register({
     kind: 'exact',
