@@ -50,6 +50,6 @@ DeepSeek Harness（DSH）右侧栏设计画布插件的轻量单一事实源。�
 - 不做画布离屏 iframe 虚拟化或预设列表虚拟化（除非 Profiler 证实超出预算）。
 
 ## 6. 验证与提交门禁
-- 常规验证：`npm run typecheck && npm run lint && npm run build && npm test && npm run test:e2e`
+- 常规验证：`pnpm run typecheck && pnpm run lint && pnpm run build && pnpm test && pnpm run test:e2e`
 - **一 commit 一目标**；修复类变更必须附带“无修复则红”的回归测试，并在 commit body 记录验证命令与结果。
 - 浏览器交互调试/截图默认使用 `ego-browser`（ego lite）；仓库内 `tests/e2e/*.test.cjs` 使用 Playwright + `node:test` 无头零网络回归。

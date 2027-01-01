@@ -1,6 +1,6 @@
 # 设计画布的模块边界
 
-发布契约和兼容规则见 [SPEC.md](../SPEC.md)。改动源码后运行 `npm run build`，将更新的产物随源码提交。
+发布契约和兼容规则见 [SPEC.md](../SPEC.md)。改动源码后运行 `pnpm run build`，将更新的产物随源码提交。
 
 | 模块 | 职责 |
 | --- | --- |
@@ -19,10 +19,10 @@
 使用 Node 22 或更新版本。首次安装依赖和 Chromium 后，E2E 用 Playwright 在进程内拦截请求，无需启动 DSH 或监听端口。
 
 ```sh
-npm ci
-npx playwright install chromium
-npm run typecheck && npm run lint && npm run build
-npm test && npm run test:e2e
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm run typecheck && pnpm run lint && pnpm run build
+pnpm test && pnpm run test:e2e
 ```
 
 单跑窄屏用例可用 `node --test --test-name-pattern=420px tests/e2e/presets.test.cjs`。

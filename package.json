@@ -3,6 +3,7 @@
   "version": "0.3.0",
   "license": "MIT",
   "type": "module",
+  "packageManager": "pnpm@10.32.1",
   "displayName": "设计画布",
   "description": "DeepSeek Harness 右侧栏设计画布插件，内置 209 套设计体系，选好风格即可让 AI 按规范直接出稿，并在画布中并排对比与点选元素原地改稿。",
   "keywords": [
