@@ -222,10 +222,11 @@ export function PresetPicker({ value, onChange, onClose }) {
     <>
       <div style={{ position: 'fixed', inset: 0, zIndex: 19 }} onClick={onClose} />
       <div
+        className="dsb-picker"
         onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
         style={{
           position: 'absolute', zIndex: 20, top: 8, bottom: 12, right: 12, left: 12,
-          display: 'flex', overflow: 'hidden',
+          display: 'flex', flexWrap: 'wrap', overflow: 'hidden',
           borderRadius: 20,
           background: 'light-dark(#ffffff, #222225)',
           color: 'light-dark(#1d1d1f, #f5f5f7)',
@@ -233,8 +234,8 @@ export function PresetPicker({ value, onChange, onClose }) {
           boxShadow: '0 20px 60px light-dark(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.52)), 0 2px 8px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.3))',
         }}
       >
-        <div style={{
-          width: 'clamp(216px, 27%, 310px)', flex: 'none', display: 'flex', flexDirection: 'column', minHeight: 0,
+        <div className="dsb-picker-list" style={{
+          display: 'flex', flexDirection: 'column', minHeight: 0,
           background: 'light-dark(#f5f5f7, #1a1a1d)',
           borderRight: '0.5px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1))',
         }}>
@@ -308,7 +309,7 @@ export function PresetPicker({ value, onChange, onClose }) {
           </div>
         </div>
 
-        <div style={{ position: 'relative', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: 'light-dark(#ffffff, #222225)' }}>
+        <div className="dsb-picker-detail" style={{ position: 'relative', minWidth: 0, display: 'flex', flexDirection: 'column', background: 'light-dark(#ffffff, #222225)' }}>
           <button type="button" className="dsb-close-btn" title="关闭" onMouseDown={(e) => e.preventDefault()} onClick={onClose} style={CLOSE_BTN}>
             <Icon name="close" size={16} />
           </button>
@@ -323,7 +324,7 @@ export function PresetPicker({ value, onChange, onClose }) {
               <div ref={previewRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', padding: '0 clamp(16px, 3vw, 28px) clamp(16px, 2.5vw, 24px)' }}>
                 <Preview preset={focus} showHeader={false} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '8px clamp(16px, 3vw, 28px)', borderTop: '0.5px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1))' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '8px clamp(16px, 3vw, 28px)', borderTop: '0.5px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1))' }}>
                 <a
                   href={REPO_URL}
                   target="_blank"

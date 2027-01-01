@@ -81,6 +81,13 @@ export const OVERRIDE_CSS = `
   background: light-dark(#e8e8ee, rgba(255, 255, 255, 0.13));
 }
 .dsb-topbar-pill:active { transform: scale(0.97); }
+.dsb-picker { container-type: inline-size; }
+.dsb-picker-list { width: clamp(216px, 27%, 310px); flex: none; }
+.dsb-picker-detail { flex: 1; }
+@container (max-width: 580px) {
+  .dsb-picker-list { width: 100%; height: 38%; box-sizing: border-box; }
+  .dsb-picker-detail { flex: 0 0 100%; height: 62%; }
+}
 .dsb-star-link {
   display: inline-flex;
   align-items: center;

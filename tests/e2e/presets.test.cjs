@@ -30,3 +30,25 @@ test('209 套预设按类别、展示名和 ysl 检索，选用与清空同步',
   await page.getByTitle('选择设计体系').waitFor()
   assert.equal(await page.evaluate(() => localStorage.getItem('dsb:preset:board:design/demo/board.json')), '__none__')
 })
+
+for (const width of [420, 1280]) test(`${width}px 预设抽屉完整显示 Star 和选用按钮`, async t => {
+  const { page, enter } = await setup(t)
+  await page.setViewportSize({ width, height: 800 })
+  await enter()
+  await page.getByTitle('选择设计体系').click()
+  await page.locator('.dsb-picker-row[data-id="ysl"]').click()
+  const star = page.locator('.dsb-star-link')
+  const apply = page.getByRole('button', { name: '选用', exact: true })
+  for (const control of [star, apply]) {
+    assert.ok(await control.evaluate(el => {
+      const r = el.getBoundingClientRect()
+      return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight &&
+        el.scrollWidth <= el.clientWidth && el.parentElement.scrollWidth <= el.parentElement.clientWidth
+    }))
+    await control.click({ trial: true })
+  }
+  await star.evaluate(el => el.addEventListener('click', e => e.preventDefault(), { once: true }))
+  await star.click()
+  await apply.click()
+  await page.getByTitle('设计体系：Saint Laurent').waitFor()
+})
