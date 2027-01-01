@@ -8,7 +8,7 @@ let boardModulePromise
 function loadBoardModule() {
   if (!boardModulePromise) {
     boardModulePromise = build({
-      entryPoints: [fileURLToPath(new URL('../src/Board.jsx', import.meta.url))],
+      entryPoints: [fileURLToPath(new URL('../src/board/Board.tsx', import.meta.url))],
       bundle: true,
       write: false,
       format: 'cjs',

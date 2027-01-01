@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { currentPageId, framesOnPage, notesOnPage } from '../src/pages.js'
+import { currentPageId, framesOnPage, notesOnPage } from '../src/canvas/layout.ts'
 
 const pages = [{ id: 'a', name: '方向 A' }, { id: 'b', name: '方向 B' }]
 const frames = [

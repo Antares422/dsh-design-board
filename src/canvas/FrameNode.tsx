@@ -1,23 +1,24 @@
+import type { Rect } from '../shared/model.ts'
 import { memo, useCallback, useRef, useState } from 'react'
-import { useBoard } from './context.js'
-import { Icon } from './icons.jsx'
-import { BORDER, FG2, FLOAT, ICON_BUTTON, SELECT, DISPLAY, tint } from './theme.js'
-import { TITLE_HEIGHT } from './layout.js'
+import { useBoard } from './context.ts'
+import { Icon } from '../ui/icons.tsx'
+import { FG2, FLOAT, ICON_BUTTON, SELECT, DISPLAY, tint } from '../ui/theme.ts'
+import { TITLE_HEIGHT } from './layout.ts'
 
-const box = (rect, extra) => ({
+const box = (rect: Rect, extra?: React.CSSProperties): React.CSSProperties => ({
   position: 'absolute', left: rect.x, top: rect.y, width: rect.w, height: rect.h,
   pointerEvents: 'none', boxSizing: 'border-box', ...extra,
 })
 
-export const FrameNode = memo(function FrameNode({ id }) {
+export const FrameNode = memo(function FrameNode({ id }: {id: string}) {
   const b = useBoard()
-  const overlay = useRef(null)
+  const overlay = useRef<HTMLDivElement>(null)
   const [exportOpen, setExportOpen] = useState(false)
-  const [marquee, setMarquee] = useState(null)
-  const dragStart = useRef(null)
+  const [marquee, setMarquee] = useState<Rect | null>(null)
+  const dragStart = useRef<{clientX: number; clientY: number; x: number; y: number; single: boolean} | null>(null)
   const hasDragged = useRef(false)
   const justDragged = useRef(false)
-  const setIframeRef = useCallback((el) => {
+  const setIframeRef = useCallback((el: HTMLIFrameElement | null) => {
     if (el) b.iframes.current.set(id, el)
     else b.iframes.current.delete(id)
   }, [b.iframes, id])
@@ -32,7 +33,7 @@ export const FrameNode = memo(function FrameNode({ id }) {
   const theme = b.themeInfo[id]
 
   /** 鼠标位置 → 帧内坐标（画布缩放后按框的实际大小折算，限定在帧尺寸内）。 */
-  const localPoint = (event) => {
+  const localPoint = (event: React.MouseEvent): [number, number] => {
     const el = overlay.current
     if (!el) return [0, 0]
     const r = el.getBoundingClientRect()
@@ -41,14 +42,14 @@ export const FrameNode = memo(function FrameNode({ id }) {
     return [x, y]
   }
 
-  const onPointerDown = (e) => {
+  const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return
     const [x, y] = localPoint(e)
     dragStart.current = { clientX: e.clientX, clientY: e.clientY, x, y, single: e.altKey }
     hasDragged.current = false
   }
 
-  const onPointerMove = (e) => {
+  const onPointerMove = (e: React.PointerEvent) => {
     if (!dragStart.current) {
       b.hoverAt(id, ...localPoint(e))
       return
@@ -72,7 +73,7 @@ export const FrameNode = memo(function FrameNode({ id }) {
     }
   }
 
-  const onPointerUp = (e) => {
+  const onPointerUp = (e: React.PointerEvent) => {
     if (!dragStart.current) return
     const start = dragStart.current
     const wasDragged = hasDragged.current
@@ -95,7 +96,7 @@ export const FrameNode = memo(function FrameNode({ id }) {
     setMarquee(null)
   }
 
-  const onClick = (e) => {
+  const onClick = (e: React.MouseEvent) => {
     if (justDragged.current) {
       justDragged.current = false
       return
@@ -104,7 +105,7 @@ export const FrameNode = memo(function FrameNode({ id }) {
   }
 
   const ready = Boolean(frame.url)
-  const keepFocus = (e) => e.preventDefault()
+  const keepFocus = (e: React.MouseEvent) => e.preventDefault()
 
   return (
     <div style={{ width, height, position: 'relative' }}>

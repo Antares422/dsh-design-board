@@ -64,3 +64,20 @@ export type Mark = Annotation & { id: string } & (
   | ({ type: 'rect' } & Rect)
   | { type: 'pen'; points: Point[] }
 )
+
+export type Issue = RejectedFrame['issues'][number]
+export interface LoadedFrame extends Frame {
+  html?: string
+  url?: string
+  error?: string
+  issues?: Issue[]
+  pendingReason?: string
+}
+export type Runtime = Record<string, {url: string; issues: Issue[]}>
+export type Theme = {dark: boolean; supported: boolean}
+export type Tool = 'select' | 'hand' | 'text' | 'eraser' | 'play'
+export type ElementInfo = {selector: string; tag: string; text: string; rect: Rect}
+export type Listed = ElementInfo & {id: string; parent: string | null}
+export type Picked = Selection & ElementInfo & {key: string}
+export type Hover = {frameId: string; el: ElementInfo}
+export type Reply = {id: number; el?: ElementInfo; els?: Listed[]; html?: string}

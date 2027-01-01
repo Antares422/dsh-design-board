@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { findHitSelection, intersectFramesWithMarquee, pickCovered, toggleSelections } from '../src/hit.js'
+import { findHitSelection, intersectFramesWithMarquee, pickCovered, toggleSelections } from '../src/annotations/geometry.ts'
 
 test('toggleSelections 框内已选的取消，未选的加入，框外的保持', () => {
   const k = key => ({ key })

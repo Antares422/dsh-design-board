@@ -135,7 +135,7 @@ test('buildFeedback：反馈和校验结果同时有时两块都输出', () => {
 test('设计画布不把校验诊断渲染成用户可见横幅', async () => {
   const frame = { ...frameB, issues: [{ code: 'fixed-overflow', message: 'private-diagnostic' }] }
   const { outputFiles } = await build({
-    entryPoints: ['src/Board.jsx'], bundle: true, write: false, format: 'cjs',
+    entryPoints: ['src/board/Board.tsx'], bundle: true, write: false, format: 'cjs',
     platform: 'node', packages: 'external', jsx: 'automatic', loader: { '.css': 'text' },
     plugins: [{ name: 'rejected-frame', setup(builder) {
       builder.onLoad({ filter: /useFrames\.[jt]s$/ }, () => ({

@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
 const { outputFiles } = await build({
-  entryPoints: ['src/index.jsx'],
+  entryPoints: ['src/index.tsx'],
   bundle: true,
   write: false,
   format: 'cjs',

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateFrame, splitFrames } from '../src/validate.js'
+import { validateFrame, splitFrames } from '../src/frames/validate.ts'
 
 const GOOD = `<!doctype html><html><head><style>:root{--bg:#fff}:root[data-theme="dark"]{--bg:#000}</style></head>
 <body><button id="b">x</button><script>document.getElementById('b').addEventListener('click',()=>{})</script></body></html>`

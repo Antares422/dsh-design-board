@@ -1,7 +1,8 @@
-import { DISPLAY } from './theme.js'
+import type { Manifest } from '../shared/model.ts'
+import { DISPLAY } from '../ui/theme.ts'
 
 /** 画布上的注释节点：标题（大字号分组）或便签。内容由 Agent 写进 board.json，看板只读。 */
-export function NoteNode({ data }) {
+export function NoteNode({ data }: {data: {note: Manifest['notes'][number]}}) {
   const note = data.note
   if (note.kind === 'title') {
     return (

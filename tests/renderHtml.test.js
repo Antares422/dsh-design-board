@@ -7,7 +7,7 @@ const images = createRequire(import.meta.url)('html-to-image')
 let rasterize
 images.toPng = () => rasterize('png')
 images.toJpeg = () => rasterize('jpeg')
-const { renderHtml } = await import('../src/export.js')
+const { renderHtml } = await import('../src/export.ts')
 
 for (const type of ['png', 'jpeg']) {
   for (const outcome of ['resolve', 'reject']) {

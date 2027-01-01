@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { autoOpenStep } from '../src/autoOpen.js'
+import { autoOpenStep } from '../src/frames/scan.ts'
 
 test('第一次扫描只建基线，不打开任何东西', () => {
   assert.deepEqual(autoOpenStep(undefined, ['design/a/board.json']), { baseline: ['design/a/board.json'], open: undefined })

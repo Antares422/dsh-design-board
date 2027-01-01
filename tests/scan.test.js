@@ -5,13 +5,13 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { newBoard, scanBoards, scanDesignDirs } from '../src/scan.js'
+import { newBoard, scanBoards, scanDesignDirs } from '../src/frames/scan.ts'
 
 let boardModulePromise
 function loadBoardModule() {
   if (!boardModulePromise) {
     boardModulePromise = build({
-      entryPoints: [fileURLToPath(new URL('../src/Board.jsx', import.meta.url))],
+      entryPoints: [fileURLToPath(new URL('../src/board/Board.tsx', import.meta.url))],
       bundle: true,
       write: false,
       format: 'cjs',
@@ -196,7 +196,7 @@ for (const binary of ['Uint8Array', 'Blob']) {
 }
 
 test('取消信号阻止读取已取消的字节和采用解码中的 Blob', async () => {
-  const { decodeText } = await import('../src/decodeText.js')
+  const { decodeText } = await import('../src/frames/readText.ts')
   const controller = new AbortController()
   const pending = decodeText(new Blob(['中文']), controller.signal)
   controller.abort()

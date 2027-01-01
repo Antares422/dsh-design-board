@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseTokens } from '../src/tokens.js'
+import { parseTokens } from '../src/ui/theme.ts'
 
 const CSS = `
 /* --bg: #000; 注释里的不算 */

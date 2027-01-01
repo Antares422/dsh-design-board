@@ -1,5 +1,4 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "allowJs": true },
   "exclude": ["src/host.ts", "src/shared/presetTool.ts"]
 }

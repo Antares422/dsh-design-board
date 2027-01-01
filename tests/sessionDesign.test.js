@@ -115,7 +115,7 @@ test('未绑定会话打开目录页，浏览不锁死会话，关标签重开�
   assert.equal(isDesignBoardSkillRead({ name: 'skill', arguments: { name: 'other-skill' } }), false)
 
   const { outputFiles } = await build({
-    entryPoints: [fileURLToPath(new URL('../src/Board.jsx', import.meta.url))],
+    entryPoints: [fileURLToPath(new URL('../src/board/Board.tsx', import.meta.url))],
     bundle: true,
     write: false,
     format: 'cjs',
@@ -353,7 +353,7 @@ test('新会话（blank）绝不锁定设计目录，且残留锁定会被自动
 
   // Board 组件在 blank 会话下即使存在残留绑定也直接回到设计目录页，不锁死
   const { outputFiles } = await build({
-    entryPoints: [fileURLToPath(new URL('../src/Board.jsx', import.meta.url))],
+    entryPoints: [fileURLToPath(new URL('../src/board/Board.tsx', import.meta.url))],
     bundle: true,
     write: false,
     format: 'cjs',

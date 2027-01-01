@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizeManifest, manifestFromListing, metaOfHtml, fillFromHtml } from '../src/manifest.js'
+import { normalizeManifest, manifestFromListing, metaOfHtml, fillFromHtml } from '../src/frames/manifest.ts'
 
 test('补全标题和缺省 id，保留尺寸', () => {
   const m = normalizeManifest({ frames: [{ file: 'a.html', width: 800, height: 600 }, { id: 'x', file: 'b.html', title: 'B' }] })

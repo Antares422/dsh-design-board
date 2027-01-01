@@ -91,3 +91,77 @@ export interface HostContext {
     }): Dispose
   }
 }
+
+export interface Entry { name: string; type: string; modifiedAt?: number; updatedAt?: number }
+type Result<T> = Promise<{ok: true; value: T} | {ok: false; error: {message?: string; code?: string}}>
+type Listing = Result<{entries: Entry[]}>
+type Bytes = Result<{data: Blob | Uint8Array}>
+type Changes = AsyncIterable<{kind: string}> | undefined
+export interface Files {
+  list(path: string, signal?: AbortSignal): Listing
+  readBytes(path: string, signal?: AbortSignal): Bytes
+  watchDir(path: string, signal: AbortSignal): Changes
+}
+interface Sync {
+  sessionId: string
+  syncBoard(text: string): void
+  syncFeedback(text: string): void
+  syncPreset(text: string): void
+}
+export interface BoardInput extends Files, Sync {
+  boardPath: string | null
+  isBound: boolean
+  onBack?: () => void
+  onCommitBind?: () => boolean
+}
+export interface Face extends Files, Sync {
+  filesForHost(host?: string): Files
+  executionHostId(): string | undefined
+  getDesignPath(): string | undefined
+  bindDesign(path: string): boolean
+  clearDesign(): void
+  isBlankSession(): boolean
+  subscribeDesign(listener: () => void): Dispose
+}
+type Row = { blank?: boolean; cwd?: string; openState?: string; projectionValues?: {workingDirectory?: string} }
+type Rows = { phase?: string; byId?: Record<string, Row> }
+export interface BoardProps extends Face {
+  useSession?<T>(select: (session: Row) => T): T
+  useSessions?<T>(select: (list: Rows) => T): T
+  useTabInfo(): {tab: {contentId?: string; actions: {
+    openResource(url: string, options: {replaceTab: boolean}): void
+    openTab?(kind: string, options: {replaceTab: boolean}): void
+  }}}
+}
+type Location = string | {path: string; hostId?: string}
+type Store<T> = { getSnapshot(): T; subscribe(listener: () => void): Dispose }
+interface Projections { workingDirectory: string; workingDirectoryHost: {cwd?: string; id?: string} }
+export interface LiveSession {
+  getSnapshot?(): Row
+  projections?: {faceOf<K extends keyof Projections>(key: K): Store<Projections[K]> | undefined}
+}
+interface Sessions { list?: Store<Rows>; binding?(id: string): {session?: LiveSession} }
+export interface ClientContext {
+  get?(key: 'sessions'): Sessions | undefined
+  get?(key: 'remote:workspaceFiles'): unknown
+  sessions?: Sessions
+  remote: {workspaceFiles: {
+    list(id: string, path: Location, signal?: AbortSignal): Listing
+    readBytes(id: string, path: Location, options: object, signal?: AbortSignal): Bytes
+    changes(id: string, path: Location, signal: AbortSignal): Changes
+  }}
+  effect(setup: () => Dispose | undefined, label: string): void
+  sidebarRight: {
+    mounted?: Store<string | undefined>
+    tabsIn?(id: string): {kind: string}[]
+    openResource(url: string, options: {kind: string}): void
+  }
+  sidebarRightTabs: {register(tab: {
+    id: string; kind: string; patterns: string[]; priority: string; canOpen(address: string): boolean
+    title(): string; guide: {id: string; order: number; title(): string; description(): string; icon(props: {size?: number}): unknown}[]
+  }): Dispose}
+  slots: {
+    inject(name: string, setup: () => Dispose): Dispose
+    register(slot: {name: string; key: string; inject(id: string): Face}, component: (props: BoardProps) => unknown): Dispose
+  }
+}

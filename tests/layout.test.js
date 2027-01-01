@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { layoutFrames, DEFAULT_SIZE } from '../src/layout.js'
+import { layoutFrames, DEFAULT_SIZE } from '../src/canvas/layout.ts'
 
 const frame = (id, width, height) => ({ id, width, height })
 

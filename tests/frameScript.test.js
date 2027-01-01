@@ -1,6 +1,7 @@
 import test from 'node:test'
+import { runInNewContext } from 'node:vm'
 import assert from 'node:assert/strict'
-import { withFrameScripts, FRAME_SCRIPT, PRE_SCRIPT } from '../src/frameScript.js'
+import { withFrameScripts, FRAME_SCRIPT, PRE_SCRIPT } from '../src/canvas/frameScript.ts'
 
 test('报错探针插在 <head> 之后，看板脚本接在末尾', () => {
   const out = withFrameScripts('<!doctype html><html><head><title>x</title></head><body>b</body></html>')
@@ -19,25 +20,65 @@ test('<header> 不会被当成 <head>', () => {
   assert.ok(out.startsWith('<html>' + PRE_SCRIPT))
 })
 
-test('看板脚本支持 snapshot：把渲染后的 DOM 交回宿主导出', () => {
-  assert.match(FRAME_SCRIPT, /dsb === 'snapshot'/)
-  assert.match(FRAME_SCRIPT, /outerHTML/)
+function runFrame({ name = '', document = {} } = {}) {
+  const events = {}, messages = []
+  const context = {
+    window: { name }, parent: { postMessage: message => messages.push(message) },
+    document: { documentElement: { getAttribute: () => 'light' }, styleSheets: [], ...document },
+    addEventListener: (name, fn) => { events[name] = fn },
+    setTimeout: fn => fn(),
+  }
+  for (const script of [PRE_SCRIPT, FRAME_SCRIPT]) {
+    runInNewContext(script.slice('<script>'.length, -'</script>'.length), context)
+  }
+  return { events, messages }
+}
+
+test('独立脚本把渲染后的 DOM 和请求 id 交回宿主', () => {
+  const { events, messages } = runFrame({ document: {
+    documentElement: { getAttribute: () => 'light', cloneNode: () => ({ outerHTML: '<html>live</html>', querySelectorAll: () => [] }) },
+    querySelectorAll: () => [],
+  } })
+  events.message({ data: { dsb: 'snapshot', id: 42 } })
+  assert.deepEqual({ ...messages.at(-1) }, { dsb: 'snapshot', id: 42, html: '<html>live</html>' })
 })
 
 test('snapshot 会带上表单当前值和 canvas 像素，避免导出空白', () => {
-  assert.match(FRAME_SCRIPT, /toDataURL/)
-  assert.match(FRAME_SCRIPT, /setAttribute\('value'/)
-  assert.match(FRAME_SCRIPT, /textarea/)
+  const input = {}, textarea = {}, image = {}
+  const copy = { querySelectorAll: selector => selector === 'canvas'
+    ? [{ parentNode: { replaceChild: img => Object.assign(image, img) } }]
+    : [{ setAttribute: (key, value) => { input[key] = value } }, textarea] }
+  const { events } = runFrame({ document: {
+    documentElement: { getAttribute: () => 'light', cloneNode: () => copy },
+    querySelectorAll: selector => selector === 'canvas'
+      ? [{ toDataURL: () => 'data:image/png;base64,abc', getAttribute: () => null }]
+      : [{ tagName: 'INPUT', value: 'edited' }, { tagName: 'TEXTAREA', value: 'memo' }],
+    createElement: () => ({ setAttribute(key, value) { this[key] = value } }),
+  } })
+  events.message({ data: { dsb: 'snapshot' } })
+  assert.equal(input.value, 'edited')
+  assert.equal(textarea.textContent, 'memo')
+  assert.equal(image.src, 'data:image/png;base64,abc')
 })
 
 test('看板脚本在加载后检测渲染视口横向溢出并上报 layout 事件', () => {
-  assert.match(FRAME_SCRIPT, /dsb:\s*'layout'/)
-  assert.match(FRAME_SCRIPT, /scrollWidth/)
-  assert.match(FRAME_SCRIPT, /clientWidth/)
+  const { events, messages } = runFrame({ document: {
+    documentElement: { getAttribute: () => 'light', clientWidth: 420, scrollWidth: 512 },
+  } })
+  events.load()
+  assert.equal(messages.at(-1).dsb, 'layout')
+  assert.match(messages.at(-1).message, /92px/)
 })
 
-test('看板脚本在画布帧内转发 wheel 与 pan 事件以支持在 HTML 方案上平移缩放画布', () => {
-  assert.match(FRAME_SCRIPT, /dsb:\s*'wheel'/)
-  assert.match(FRAME_SCRIPT, /dsb:\s*'pan'/)
-  assert.match(FRAME_SCRIPT, /dsb-immersive/)
+test('画布帧转发 wheel 和 pan，沉浸帧不拦截', () => {
+  const { events, messages } = runFrame()
+  events.wheel({ preventDefault() {}, deltaY: 10 })
+  assert.equal(messages.at(-1).dsb, 'wheel')
+  assert.equal(messages.at(-1).deltaY, 10)
+  events.pointerdown({ button: 1, preventDefault() {} })
+  assert.equal(messages.at(-1).dsb, 'pan')
+  assert.equal(messages.at(-1).phase, 'start')
+  const immersive = runFrame({ name: 'dsb-immersive' })
+  assert.equal(immersive.events.wheel, undefined)
+  assert.equal(immersive.events.pointerdown, undefined)
 })

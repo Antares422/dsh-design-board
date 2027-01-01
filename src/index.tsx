@@ -1,13 +1,17 @@
-/**
- * Design Board（浏览器半）：右侧栏按文件名 board.json 接管，画布见 Board.jsx。
- * 每个会话只建一次绑定：函数引用要稳定，否则正文的 effect 每次渲染都重跑。
- */
-import { Board } from './Board.jsx'
-import { Icon } from './icons.jsx'
+import type { ClientContext, Face, LiveSession, Files } from './contracts.ts'
+import { isRecord } from './shared/model.ts'
+import { Board } from './board/Board.tsx'
+import { Icon } from './ui/icons.tsx'
 import { buildBoardBinding } from './shared/feedback.ts'
 import { composeContext } from './shared/hiddenContext.ts'
 import { fileAddress, pathOfAddress, workspaceLocation } from './shared/paths.ts'
 import { createSessionDesignBindings } from './shared/sessionDesign.ts'
+
+type Part = 'board' | 'feedback' | 'preset'
+/**
+ * Design Board（浏览器半）：右侧栏按文件名 board.json 接管，画布见 Board.tsx。
+ * 每个会话只建一次绑定：函数引用要稳定，否则正文的 effect 每次渲染都重跑。
+ */
 
 const TAB_ID = 'dsh-design-board'
 const TAB_ID_KIND = 'design-board'
@@ -15,12 +19,12 @@ const BINDING_POLL_MS = 1500
 
 export default {
   inject: ['slots', 'sidebarRight', 'sidebarRightTabs', 'remote', 'remote.workspaceFiles'],
-  apply(ctx) {
-    const bound = new Map()
+  apply(ctx: ClientContext) {
+    const bound = new Map<string, Face>()
     const designBindings = createSessionDesignBindings()
     // 选择/标注/设计体系/绑定目录推给宿主，由宿主作为隐藏上下文注入；不碰输入框
-    const parts = new Map()
-    const pushContext = (sessionId, key, block) => {
+    const parts = new Map<string, Partial<Record<Part, string>>>()
+    const pushContext = (sessionId: string, key: Part, block: string) => {
       const prev = parts.get(sessionId)
       if ((prev?.[key] ?? '') === (block ?? '')) return Promise.resolve()
       const next = { ...prev, [key]: block }
@@ -32,7 +36,7 @@ export default {
         body: JSON.stringify({ sessionId, text: composeContext({ board: '', feedback: '', preset: '', ...next }) }),
       }).catch(() => {})
     }
-    const syncBindingToServer = (sessionId, boardPath) => fetch('/dsh-design-board/binding', {
+    const syncBindingToServer = (sessionId: string, boardPath: string) => fetch('/dsh-design-board/binding', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
@@ -41,16 +45,16 @@ export default {
     const getSessions = () => {
       try { return ctx.get?.('sessions') ?? ctx.sessions } catch { return undefined }
     }
-    const sessionState = (sessionId) => {
+    const sessionState = (sessionId: string) => {
       const list = getSessions()?.list?.getSnapshot?.()
       if (!list) return 'active'
       const row = list.byId?.[sessionId]
       if (row) return row.blank ? 'blank' : 'active'
       return list.phase === 'ready' ? 'active' : 'settling'
     }
-    const isKnownBlank = (sessionId) => sessionState(sessionId) === 'blank'
-    const canBindSession = (sessionId) => sessionState(sessionId) === 'active'
-    const clearSessionDesign = (sessionId) => {
+    const isKnownBlank = (sessionId: string) => sessionState(sessionId) === 'blank'
+    const canBindSession = (sessionId: string) => sessionState(sessionId) === 'active'
+    const clearSessionDesign = (sessionId: string) => {
       const had = designBindings.clear(sessionId)
       if (had) {
         pushContext(sessionId, 'board', '')
@@ -58,7 +62,7 @@ export default {
       }
       return had
     }
-    const commitSessionDesign = (sessionId, path) => {
+    const commitSessionDesign = (sessionId: string, path: string) => {
       if (!canBindSession(sessionId)) return false
       const accepted = designBindings.bind(sessionId, path)
       const current = designBindings.get(sessionId)
@@ -70,14 +74,14 @@ export default {
     }
     // 0.4 的 Cordis 会将 inject 中的旧点号键规范化。0.2/0.3 只提供点号键。
     const usesLocations = !!ctx.get?.('remote:workspaceFiles')
-    const openSession = sessionId => usesLocations ? getSessions()?.binding?.(sessionId)?.session : undefined
-    const projection = (session, key) => session?.projections?.faceOf?.(key)?.getSnapshot?.()
-    const executionHost = sessionId => projection(openSession(sessionId), 'workingDirectoryHost')
-    const bindSession = (sessionId) => {
+    const openSession = (sessionId: string) => usesLocations ? getSessions()?.binding?.(sessionId)?.session : undefined
+    const projection = <K extends "workingDirectory" | "workingDirectoryHost",>(session: LiveSession | undefined, key: K) => session?.projections?.faceOf?.(key)?.getSnapshot?.()
+    const executionHost = (sessionId: string) => projection(openSession(sessionId), 'workingDirectoryHost')
+    const bindSession = (sessionId: string) => {
       let face = bound.get(sessionId)
       if (!face) {
-        const filesForHost = hostId => {
-          const location = path => {
+        const filesForHost = (hostId?: string): Files => {
+          const location = (path: string) => {
             if (!usesLocations) return path
             const session = openSession(sessionId)
             const host = projection(session, 'workingDirectoryHost')
@@ -94,7 +98,7 @@ export default {
               let target
               try { target = location(path) } catch { return }
               // 远程执行主机不支持 changes，沿用 useFrames 的轮询。
-              if (!target.hostId) return ctx.remote.workspaceFiles.changes(sessionId, target, signal)
+              if (typeof target === "string" || !target.hostId) return ctx.remote.workspaceFiles.changes(sessionId, target, signal)
             },
           }
         }
@@ -121,8 +125,8 @@ export default {
     ctx.effect(() => {
       const mounted = ctx.sidebarRight?.mounted
       if (!mounted) return undefined
-      let stop
-      let watchedState
+      let stop: (() => void) | undefined
+      let watchedState: string | undefined
       const watch = () => {
         stop?.()
         const sessionId = mounted.getSnapshot()
@@ -141,8 +145,8 @@ export default {
           return
         }
         const controller = new AbortController()
-        let timer
-        let unsub
+        let timer: ReturnType<typeof setInterval>
+        let unsub: (() => void) | undefined
         const cleanup = () => {
           controller.abort()
           clearInterval(timer)
@@ -160,8 +164,8 @@ export default {
               signal: controller.signal,
             })
             if (!res.ok || controller.signal.aborted) return
-            const data = await res.json()
-            if (!data?.boardPath || controller.signal.aborted || isKnownBlank(sessionId)) return
+            const data: unknown = await res.json()
+            if (!isRecord(data) || typeof data.boardPath !== "string" || !data.boardPath || controller.signal.aborted || isKnownBlank(sessionId)) return
             if (!designBindings.bind(sessionId, data.boardPath)) return
             pushContext(sessionId, 'board', buildBoardBinding(data.boardPath))
             const hasDesignTab = (ctx.sidebarRight.tabsIn?.(sessionId) || []).some(t => t.kind === TAB_ID_KIND)
@@ -203,7 +207,7 @@ export default {
     ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
       name: 'sidebar.right.pane.tab',
       key: TAB_ID,
-      inject: (sessionId) => bindSession(sessionId),
+      inject: (sessionId: string) => bindSession(sessionId),
     }, Board)), 'dsh-design-board: tab content')
   },
 }

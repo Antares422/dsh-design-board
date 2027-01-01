@@ -28,7 +28,7 @@ const PATHS = {
   star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.9z',
 }
 
-export function Icon({ name, size = 18 }) {
+export function Icon({ name, size = 18 }: {name: keyof typeof PATHS | 'rect'; size?: number}) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       {name === 'rect' ? <rect x="4" y="6" width="16" height="12" rx="1.5" /> : <path d={PATHS[name]} />}

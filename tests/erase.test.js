@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { hitAnnotations } from '../src/erase.js'
+import { hitAnnotations } from '../src/annotations/geometry.ts'
 
 const rect = { id: 'r', type: 'rect', x: 100, y: 100, w: 200, h: 100 }
 const pen = { id: 'p', type: 'pen', points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }] }
@@ -34,7 +34,7 @@ test('多个命中时后画的在前', () => {
   assert.deepEqual(hitAnnotations([rect, inner], { x: 130, y: 130 }, 6), ['r2', 'r'])
 })
 
-import { hitSelections } from '../src/erase.js'
+import { hitSelections } from '../src/annotations/geometry.ts'
 
 const originOf = (frameId) => ({ a: { x: 1000, y: 200 }, b: { x: 3000, y: 200 } })[frameId]
 const sel = { key: 'a|h1', frameId: 'a', rect: { x: 20, y: 30, w: 100, h: 40 } }
