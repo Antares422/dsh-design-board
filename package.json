@@ -65,13 +65,15 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test tests/*.test.js",
-    "presets": "node scripts/build-presets.mjs"
+    "presets": "node scripts/build-presets.mjs",
+    "test:e2e": "node --test --test-concurrency=2 --test-timeout=120000 --test-force-exit tests/e2e/*.test.cjs"
   },
   "devDependencies": {
     "@xyflow/react": "12.12.0",
     "esbuild": "0.25.0",
     "html-to-image": "^1.11.13",
     "pdf-lib": "^1.17.1",
+    "playwright": "^1.66.1",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   }
