@@ -151,7 +151,9 @@ export function useFrames({ boardPath, readBytes, list, watchDir, onChanged }: F
         const loaded = await Promise.all(manifest.frames.map(async (f): Promise<LoadedFrame> => {
           try {
             const html = await readText(readBytes, dir + '/' + f.file, signal)
-            return { ...fillFromHtml(f, html), html, issues: validateFrame(html) }
+            const prev = cache.current.get(f.id)
+            const issues = prev?.html === html ? prev.issues : validateFrame(html)
+            return { ...fillFromHtml(f, html), html, issues }
           } catch (error) { return { ...f, error: String(error instanceof Error ? error.message : error) } }
         }))
         if (signal.aborted) return

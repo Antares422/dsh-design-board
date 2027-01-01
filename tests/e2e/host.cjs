@@ -78,7 +78,7 @@ async function setup(t, { binary = 'Uint8Array', clientCode = client, directory 
         </style></head><body><button onclick="this.textContent='已点击'">中文按钮 ${i}</button></body></html>` : '<p>尚未生成</p>'
     })
     window.boardFiles = files
-    const workspaceFiles = {
+    const workspaceFiles = window.workspaceFiles = {
       list: async (_, { path }) => ({ ok: true, value: { entries: path === '/work/design'
         ? [{ name: 'demo', type: 'directory' }] : Object.keys(files).map(name => ({ name, type: 'file' })) } }),
       readBytes: async (_, { path }) => {
@@ -90,14 +90,16 @@ async function setup(t, { binary = 'Uint8Array', clientCode = client, directory 
     }
     window.plugin.apply({
       get: key => key === 'remote:workspaceFiles' ? workspaceFiles : undefined,
-      sessions: { list: { getSnapshot: () => ({ byId: { demo: { cwd: '/work' } } }) } },
+      sessions: { list: { getSnapshot: () => ({ byId: { demo: { cwd: '/work' }, other: { cwd: '/work' } } }) } },
       remote: { workspaceFiles }, effect: fn => fn(), sidebarRightTabs: { register() {} },
       slots: { inject: (_, fn) => fn(), register: (slot, Board) => {
-        const props = slot.inject('demo')
+        window.face = slot.inject
+        let props = slot.inject('demo')
         const mountAt = contentId => window.mount(Board, {
           ...props,
           useTabInfo: () => ({ tab: { contentId, actions: { openResource: url => mountAt(url), openTab: () => mountAt('sidebar://design-board') } } }),
         })
+        window.switchSession = id => { props = slot.inject(id); mountAt('dsh-resource://file/session/' + id + '/design/demo/board.json') }
         mountAt(directory ? undefined : 'dsh-resource://file/session/demo/design/demo/board.json')
       } },
     })

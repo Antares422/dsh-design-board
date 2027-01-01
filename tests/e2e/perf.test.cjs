@@ -50,3 +50,32 @@ test('双帧 hover 和选区仅更新当前帧', async t => {
   assert.deepEqual([...new Set([...hover, ...clicks])], [hover[0]])
   assert.ok(clicks.length)
 })
+
+test('轮询复用诊断与 Blob，元数据独立刷新，单帧修改只重算一次', async t => {
+  const { page, enter } = await setup(t, { clientCode: await instrument() })
+  await enter()
+  await page.locator('iframe[title="方案 1"]').waitFor()
+  const counts = () => page.evaluate(() => [window.validations, window.blobs])
+  const before = await counts()
+  assert.deepEqual(before, [2, 2])
+  await page.evaluate(() => {
+    window.originals = [...document.querySelectorAll('iframe')]
+    const manifest = JSON.parse(boardFiles['board.json'])
+    manifest.frames[0].title = '改名'
+    manifest.frames[0].width = 420
+    boardFiles['board.json'] = JSON.stringify(manifest)
+    dispatchEvent(new Event('focus'))
+  })
+  await page.locator('iframe[title="改名"][style*="420px"]').waitFor()
+  const after = await counts()
+  assert.ok(await page.evaluate(() => originals.every(el => el.isConnected)))
+  await page.evaluate(() => {
+    boardFiles['0.html'] += ' '
+    dispatchEvent(new Event('focus'))
+  })
+  await page.waitForFunction(() => !originals[0].isConnected)
+  const changed = await counts()
+  t.diagnostic(JSON.stringify({ before, after, changed }))
+  assert.deepEqual(after, before)
+  assert.deepEqual(changed, after.map(n => n + 1))
+})
