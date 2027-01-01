@@ -40,3 +40,14 @@ test('双帧主题、交互、选中反馈、文字批注与擦除、沉浸退�
   await immersive.contentFrame().getByRole('button').press('Escape')
   await immersive.waitFor({ state: 'detached' })
 })
+
+test('旧版批注与未知数据混存时保留原文并显示合法文字', async t => {
+  const { page, enter } = await setup(t, { directory: true })
+  const key = 'dsb:annotations:design/demo/board.json'
+  const raw = JSON.stringify([{ type: 'text', x: 20, y: 80, text: '旧批注' },
+    { type: 'pen', id: 'bad' }, { type: 'pen', points: {} }, null])
+  await page.evaluate(([k, value]) => localStorage.setItem(k, value), [key, raw])
+  await enter()
+  assert.equal(await page.evaluate(k => localStorage.getItem(k), key), raw)
+  await page.getByText('旧批注', { exact: true }).waitFor()
+})

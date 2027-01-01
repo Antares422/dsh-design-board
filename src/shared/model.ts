@@ -56,3 +56,11 @@ export interface Feedback {
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
+
+export type Point = { x: number; y: number }
+export type Rect = Point & { w: number; h: number }
+export type Mark = Annotation & { id: string } & (
+  | ({ type: 'text' } & Point)
+  | ({ type: 'rect' } & Rect)
+  | { type: 'pen'; points: Point[] }
+)

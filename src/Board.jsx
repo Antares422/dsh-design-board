@@ -1,3 +1,4 @@
+import { BLANK, useAnnotations } from './annotations/storage.ts'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Background, ReactFlow, ReactFlowProvider, useReactFlow, useViewport } from '@xyflow/react'
 import flowCss from '@xyflow/react/dist/style.css'
@@ -408,14 +409,6 @@ function useInjectedStyle() {
   }, [])
 }
 
-const BLANK = '(blank)' // 从「开始」页打开、还没有 board.json 时的存储键
-const storeKey = (boardPath) => 'dsb:annotations:' + (boardPath ?? BLANK)
-const loadAnnotations = (boardPath) => {
-  try {
-    const list = JSON.parse(localStorage.getItem(storeKey(boardPath)) || '[]')
-    return list.filter(a => a.type !== 'text' || a.note) // 没填备注的文字标注是没写完的，丢弃
-  } catch { return [] }
-}
 // 设计体系双重持久化：以画板路径（boardPath）为主，会话（sessionId）兜底（空白画板被接管后自动迁移至 boardPath）
 export const NONE = '__none__'
 export const boardPresetKey = (boardPath) => 'dsb:preset:board:' + (boardPath ?? BLANK)
@@ -448,10 +441,6 @@ export const savePreset = (sessionId, boardPath, id) => {
     if (sessionId) localStorage.setItem(sessionPresetKey(sessionId), val)
   } catch { /* 存储不可用就不持久化 */ }
 }
-const saveAnnotations = (boardPath, list) => {
-  try { localStorage.setItem(storeKey(boardPath), JSON.stringify(list)) } catch { /* 存储不可用就不持久化 */ }
-}
-
 const viewportKey = (sessionId, boardPath, pageId) => `dsb:viewport:${sessionId}:${boardPath || BLANK}:${pageId || 'default'}`
 
 const HtmlPreview = memo(function HtmlPreview({ html, width = 1280, title }) {
@@ -684,7 +673,7 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
   selectionsRef.current = selections
   const commitBindRef = useRef(null)
   commitBindRef.current = !isBound && onCommitBind ? onCommitBind : null
-  const [annotations, setAnnotations] = useState(() => loadAnnotations(boardPath))
+  const [annotations, setAnnotations] = useAnnotations(boardPath)
   const [editing, setEditing] = useState(null)
   const [immersive, setImmersive] = useState(null)
   const [toast, setToast] = useState('')
@@ -740,7 +729,7 @@ function BoardInner({ sessionId, boardPath, isBound = true, onBack, onCommitBind
   framesRef.current = frames
   const manifest = state.manifest ?? { title: '设计画布', frames: [], pages: [], notes: [] }
 
-  useEffect(() => { saveAnnotations(boardPath, annotations) }, [boardPath, annotations])
+
 
   // 清单里若自带体系（如 Agent 生成的 board.json），在用户未显式修改时自动载入并记忆
   useEffect(() => {
