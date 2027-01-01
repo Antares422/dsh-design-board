@@ -1,7 +1,7 @@
 import type { ClientContext, Face, LiveSession, Files } from './contracts.ts'
 import { isRecord } from './shared/model.ts'
 import { Board } from './board/Board.tsx'
-import { Icon } from './ui/icons.tsx'
+import { BrandIcon } from './ui/icons.tsx'
 import { buildBoardBinding } from './shared/feedback.ts'
 import { composeContext } from './shared/hiddenContext.ts'
 import { fileAddress, pathOfAddress, workspaceLocation } from './shared/paths.ts'
@@ -211,7 +211,7 @@ export default {
         order: 120,
         title: () => '设计画布',
         description: () => '预览、对比与标注设计稿',
-        icon: (props) => <Icon name="palette" size={props.size || 16} />,
+        icon: (props) => <BrandIcon size={props.size || 16} />,
       }],
     }), 'dsh-design-board: tab type')
 
