@@ -63,3 +63,46 @@ for (const width of [420, 1280]) test(`${width}px 预设抽屉完整显示 Star 
   await apply.click()
   await page.getByTitle('设计体系：Saint Laurent').waitFor()
 })
+
+test('原版预览只挂载可见区与缓冲，离屏卸载并保留占位', async t => {
+  const { page, enter } = await setup(t)
+  await enter()
+  await page.getByTitle('选择设计体系').click()
+  await page.locator('.dsb-picker-row[data-id="ysl"]').click()
+  const cards = page.getByTitle('点击放大', { exact: true })
+  await cards.first().waitFor()
+  const measure = () => cards.evaluateAll(items => {
+    const root = items[0].parentElement.parentElement
+    const rect = root.getBoundingClientRect()
+    const count = margin => items.filter(item => {
+      const r = item.getBoundingClientRect()
+      return r.bottom >= rect.top - margin && r.top <= rect.bottom + margin
+    }).length
+    return { total: items.length, mounted: items.filter(item => item.querySelector('iframe')).length,
+      visible: count(0), buffered: count(120), height: root.scrollHeight }
+  })
+  const settle = () => page.evaluate(() => new Promise(resolve => {
+    const frame = n => n ? requestAnimationFrame(() => frame(n - 1)) : resolve()
+    frame(5)
+  }))
+  await settle()
+  const start = await measure()
+  await cards.first().evaluate(el => el.scrollIntoView({ block: 'start' }))
+  await settle()
+  const scrolled = await measure()
+  t.diagnostic(JSON.stringify({ start, scrolled }))
+  assert.ok(start.mounted < start.total)
+  assert.equal(start.mounted, start.buffered)
+  assert.ok(scrolled.visible > 0)
+  assert.equal(scrolled.mounted, scrolled.buffered)
+  assert.equal(start.height, scrolled.height)
+  await cards.first().click()
+  await page.locator('iframe[title^="Saint Laurent ·"]').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('iframe[title^="Saint Laurent ·"]').waitFor({ state: 'detached' })
+  await cards.first().evaluate(el => { el.parentElement.parentElement.scrollTop = 0 })
+  await settle()
+  assert.deepEqual(await measure(), start)
+  await page.keyboard.press('Escape')
+  await page.locator('.dsb-picker').waitFor({ state: 'detached' })
+})

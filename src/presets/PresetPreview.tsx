@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../ui/icons.tsx'
 import type presets from '../presets.json'
 import { ARTIFACTS, pageHtml } from './pagesOf.ts'
@@ -72,10 +72,30 @@ export function Preview({ preset, reference, showHeader = true }: {preset: Prese
   const displayFont = fonts.display || bodyFont
   const muted = c.muted || c['fg-2'] || FG2
   const card = { background: c.bg, color: c.fg, border: `1px solid ${c.border || BORDER}`, borderRadius: 10, padding: 14 }
-  const originals = ORIGINAL_PAGES.flatMap(([key, label]) => {
+  const originals = useMemo(() => ORIGINAL_PAGES.flatMap(([key, label]) => {
     const html = pageHtml(preset, key)
     return html ? [[key, label, html] as const] : []
-  })
+  }), [preset])
+  const grid = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(new Set<number>())
+  useEffect(() => {
+    const container = grid.current
+    if (!container?.parentElement) return
+    const cards = Array.from(container.children)
+    const observer = new IntersectionObserver(entries => {
+      setVisible(prev => {
+        const next = new Set(prev)
+        for (const entry of entries) {
+          const index = cards.indexOf(entry.target)
+          if (entry.isIntersecting) next.add(index)
+          else next.delete(index)
+        }
+        return next
+      })
+    }, { root: container.parentElement, rootMargin: '120px 0px' })
+    cards.forEach(card => observer.observe(card))
+    return () => observer.disconnect()
+  }, [originals])
   const button = (extra: React.CSSProperties): React.CSSProperties => ({ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', border: '1px solid transparent', borderRadius: radius.md, padding: '0 16px', height: 36, fontSize: 14, lineHeight: 1, whiteSpace: 'nowrap', fontFamily: bodyFont, cursor: 'default', ...extra })
   return (
     <>
@@ -157,10 +177,12 @@ export function Preview({ preset, reference, showHeader = true }: {preset: Prese
       {originals.length > 0 && (
         <>
           <div style={section}>原版页面 · {originals.length}（点开放大）</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-            {originals.map(([key, label, html]) => (
+          <div ref={grid} style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+            {originals.map(([key, label, html], index) => (
               <Zoomable key={key} onOpen={() => setOpen([`${preset.name} · ${label}`, html])}>
-                <ScaledFrame html={html} designWidth={1000} ratio={0.625} title={label} />
+                <div style={{ aspectRatio: '8 / 5', overflow: 'hidden' }}>
+                  {visible.has(index) && <ScaledFrame html={html} designWidth={1000} ratio={0.625} title={label} />}
+                </div>
                 <div style={{ fontSize: 12, marginTop: 4 }}>{label}</div>
               </Zoomable>
             ))}

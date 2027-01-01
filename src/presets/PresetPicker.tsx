@@ -181,7 +181,7 @@ export function PresetPicker({ value, onChange, onClose }: {value: string | null
                 </div>
               </div>
               <div ref={previewRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', padding: '0 clamp(16px, 3vw, 28px) clamp(16px, 2.5vw, 24px)' }}>
-                <Preview preset={focus} showHeader={false} />
+                <Preview key={focus.id} preset={focus} showHeader={false} />
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '8px clamp(16px, 3vw, 28px)', borderTop: '0.5px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1))' }}>
                 <a
