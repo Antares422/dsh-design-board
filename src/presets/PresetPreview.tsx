@@ -12,10 +12,10 @@ const colorOf = (p: Preset, name: string) => p?.palette?.find(c => c.name === na
 export function Thumb({ preset }: {preset: Preset}) {
   const bg = colorOf(preset, '背景') || '#fff'
   return (
-    <span style={{ width: 40, height: 28, flex: 'none', borderRadius: 6, background: bg, border: `1px solid ${BORDER}`, position: 'relative', overflow: 'hidden' }}>
-      <span style={{ position: 'absolute', left: 5, top: 7, width: 16, height: 3, borderRadius: 2, background: colorOf(preset, '文字') }} />
-      <span style={{ position: 'absolute', left: 5, top: 14, width: 10, height: 3, borderRadius: 2, background: colorOf(preset, '次要文字') }} />
-      <span style={{ position: 'absolute', right: 4, bottom: 4, width: 11, height: 7, borderRadius: 3, background: colorOf(preset, '强调色') }} />
+    <span className="dsb-picker-thumb" style={{ flex: 'none', borderRadius: 6, background: bg, border: `1px solid ${BORDER}`, position: 'relative', overflow: 'hidden' }}>
+      <span style={{ position: 'absolute', left: '12.5%', top: '25%', width: '40%', height: 3, borderRadius: 2, background: colorOf(preset, '文字') }} />
+      <span style={{ position: 'absolute', left: '12.5%', top: '50%', width: '25%', height: 3, borderRadius: 2, background: colorOf(preset, '次要文字') }} />
+      <span style={{ position: 'absolute', right: '10%', bottom: '14%', width: '27.5%', height: '25%', borderRadius: 3, background: colorOf(preset, '强调色') }} />
     </span>
   )
 }

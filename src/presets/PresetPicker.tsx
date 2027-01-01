@@ -123,8 +123,8 @@ export function PresetPicker({ value, onChange, onClose }: {value: string | null
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => apply(null)}
             >
-              <span style={{
-                width: 40, height: 28, flex: 'none', borderRadius: 6,
+              <span className="dsb-picker-thumb" style={{
+                flex: 'none', borderRadius: 6,
                 background: 'light-dark(rgba(0,0,0,0.04), rgba(255,255,255,0.07))',
                 border: '0.5px solid light-dark(rgba(0,0,0,0.08), rgba(255,255,255,0.12))',
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: FG2,
@@ -134,15 +134,18 @@ export function PresetPicker({ value, onChange, onClose }: {value: string | null
                   <path d="M4.3 11.7 11.7 4.3" />
                 </svg>
               </span>
-              <span style={{ flex: 1, fontWeight: 400 }}>不指定设计系统</span>
-              {!value && <span style={{ color: BRAND, display: 'inline-flex' }}><Icon name="check" size={15} /></span>}
+              <span style={{ flex: 1, minWidth: 0, fontWeight: 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span className="dsb-none-full">不指定设计系统</span>
+                <span className="dsb-none-short">不指定</span>
+              </span>
+              {!value && <span style={{ color: BRAND, display: 'inline-flex', flex: 'none' }}><Icon name="check" size={15} /></span>}
             </button>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 11, fontWeight: 500, color: FG2, padding: '10px 8px 4px', letterSpacing: '0.01em' }}>
-              <span>内置预设 {list.length}</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4, fontSize: 11, fontWeight: 500, color: FG2, padding: '10px 6px 4px', letterSpacing: '0.01em' }}>
+              <span style={{ whiteSpace: 'nowrap' }}>内置预设 {list.length}</span>
               <span style={{ position: 'relative', flex: 'none', display: 'inline-flex', alignItems: 'center', color: category === ALL ? FG2 : 'light-dark(#1d1d1f, #f5f5f7)' }}>
                 <select
                   value={category} onChange={(e) => setCategory(e.target.value)}
-                  style={{ appearance: 'none', fieldSizing: 'content', border: 'none', outline: 'none', background: 'transparent', color: 'inherit', font: 'inherit', fontSize: 11, fontWeight: 500, padding: '0 14px 0 0', cursor: 'pointer', maxWidth: 96 }}
+                  style={{ appearance: 'none', fieldSizing: 'content', border: 'none', outline: 'none', background: 'transparent', color: 'inherit', font: 'inherit', fontSize: 11, fontWeight: 500, padding: '0 13px 0 0', cursor: 'pointer', maxWidth: 68 }}
                 >
                   {categories.map(c => <option key={c} value={c}>{c === ALL ? '全部' : c}</option>)}
                 </select>
@@ -159,9 +162,9 @@ export function PresetPicker({ value, onChange, onClose }: {value: string | null
                 <Thumb preset={p} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontWeight: 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
-                  <span style={{ display: 'block', fontSize: 11, color: FG2 }}>{p.category}</span>
+                  <span style={{ display: 'block', fontSize: 11, color: FG2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.category}</span>
                 </span>
-                {p.id === value && <span style={{ color: BRAND, display: 'inline-flex' }}><Icon name="check" size={15} /></span>}
+                {p.id === value && <span style={{ color: BRAND, display: 'inline-flex', flex: 'none' }}><Icon name="check" size={15} /></span>}
               </button>
             ))}
             {!list.length && <div style={{ padding: 16, fontSize: 13, color: FG2 }}>没有匹配的设计体系</div>}
@@ -174,16 +177,16 @@ export function PresetPicker({ value, onChange, onClose }: {value: string | null
           </button>
           {focus ? (
             <>
-              <div style={{ padding: 'clamp(16px, 2vw, 22px) calc(clamp(16px, 3vw, 28px) + 28px) 10px clamp(16px, 3vw, 28px)', flex: 'none' }}>
+              <div className="dsb-picker-head">
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontFamily: DISPLAY, fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{focus.name}</div>
+                  <div className="dsb-picker-title" style={{ fontFamily: DISPLAY, fontWeight: 600, letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{focus.name}</div>
                   <div style={{ fontSize: 12, color: FG2, marginTop: 2 }}>{focus.category}</div>
                 </div>
               </div>
-              <div ref={previewRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', padding: '0 clamp(16px, 3vw, 28px) clamp(16px, 2.5vw, 24px)' }}>
+              <div ref={previewRef} className="dsb-picker-scroll">
                 <Preview key={focus.id} preset={focus} showHeader={false} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '8px clamp(16px, 3vw, 28px)', borderTop: '0.5px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1))' }}>
+              <div className="dsb-picker-foot">
                 <a
                   href={REPO_URL}
                   target="_blank"
@@ -191,7 +194,8 @@ export function PresetPicker({ value, onChange, onClose }: {value: string | null
                   className="dsb-star-link"
                 >
                   <Icon name="star" size={13} />
-                  <span>觉得好用？GitHub 给个 Star</span>
+                  <span className="dsb-star-full">觉得好用？GitHub 给个 Star</span>
+                  <span className="dsb-star-short">GitHub Star</span>
                 </a>
                 <button
                   type="button" disabled={focus.id === value}

@@ -47,12 +47,24 @@
 .dsb-topbar-pill:active { transform: scale(0.97); }
 .dsb-picker { container-type: inline-size; }
 .dsb-picker-body { display: flex; flex-direction: row; width: 100%; height: 100%; min-height: 0; }
-.dsb-picker-list { width: clamp(216px, 27%, 310px); height: 100%; min-height: 0; flex: none; box-sizing: border-box; }
+.dsb-picker-list { width: clamp(148px, 34%, 300px); height: 100%; min-height: 0; flex: none; box-sizing: border-box; }
 .dsb-picker-detail { flex: 1; height: 100%; min-height: 0; min-width: 0; box-sizing: border-box; }
+.dsb-picker-head { padding: clamp(16px, 2vw, 22px) calc(clamp(16px, 3vw, 28px) + 28px) 10px clamp(16px, 3vw, 28px); flex: none; }
+.dsb-picker-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 clamp(16px, 3vw, 28px) clamp(16px, 2.5vw, 24px); }
+.dsb-picker-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px clamp(16px, 3vw, 28px); border-top: 0.5px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1)); }
+.dsb-picker-title { font-size: 26px; }
+.dsb-picker-thumb { width: 40px; height: 28px; }
+.dsb-star-short, .dsb-none-short { display: none; }
 @container (max-width: 580px) {
-  .dsb-picker-body { flex-direction: column; }
-  .dsb-picker-list { width: 100%; height: 38%; }
-  .dsb-picker-detail { flex: 1; width: 100%; height: auto; }
+  .dsb-picker-list { width: clamp(148px, 36%, 184px); }
+  .dsb-picker-row { gap: 7px; padding: 6px; font-size: 12.5px; }
+  .dsb-picker-thumb { width: 32px; height: 22px; }
+  .dsb-picker-head { padding: 14px 42px 8px 14px; }
+  .dsb-picker-scroll { padding: 0 14px 16px; }
+  .dsb-picker-foot { padding: 8px 12px; gap: 8px; }
+  .dsb-picker-title { font-size: 21px; }
+  .dsb-star-full, .dsb-none-full { display: none; }
+  .dsb-star-short, .dsb-none-short { display: inline; }
 }
 .dsb-star-link {
   display: inline-flex;
