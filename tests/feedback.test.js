@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { build } from 'esbuild'
+import { createRequire } from 'node:module'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { buildFeedback } from '../src/shared/feedback.ts'
 
 const frameB = { id: 'b', title: '方案 B', file: 'b.html' }
@@ -129,9 +132,25 @@ test('buildFeedback：反馈和校验结果同时有时两块都输出', () => {
   assert.match(text, /<design-feedback[\s\S]*<\/design-feedback>\n<design-check/)
 })
 
-test('设计画布不把校验诊断渲染成用户可见横幅', () => {
-  const source = readFileSync(new URL('../src/Board.jsx', import.meta.url), 'utf8')
-  assert.doesNotMatch(source, /个方案未通过检查/u)
+test('设计画布不把校验诊断渲染成用户可见横幅', async () => {
+  const frame = { ...frameB, issues: [{ code: 'fixed-overflow', message: 'private-diagnostic' }] }
+  const { outputFiles } = await build({
+    entryPoints: ['src/Board.jsx'], bundle: true, write: false, format: 'cjs',
+    platform: 'node', packages: 'external', jsx: 'automatic', loader: { '.css': 'text' },
+    plugins: [{ name: 'rejected-frame', setup(builder) {
+      builder.onLoad({ filter: /useFrames\.[jt]s$/ }, () => ({
+        contents: `export const useFrames = () => ({status:'ready', frames:[${JSON.stringify(frame)}]})`,
+      }))
+    } }],
+  })
+  const require = createRequire(import.meta.url)
+  const mod = { exports: {} }
+  new Function('module', 'require', outputFiles[0].text)(mod, id => id.endsWith('.css') ? '' : require(id))
+  const html = renderToStaticMarkup(createElement(mod.exports.Board, {
+    useTabInfo: () => ({ tab: { actions: {} } }), getDesignPath: () => 'design/B/board.json',
+  }))
+  assert.match(html, /dsb-root/)
+  assert.doesNotMatch(html, /个方案未通过检查|private-diagnostic|fixed-overflow/u)
   assert.match(buildFeedback({
     board: 'B', frames: [{ id: 'a', title: 'A', file: 'a.html' }],
     rejected: [{ id: 'a', title: 'A', file: 'a.html', issues: [{ code: 'fixed-overflow', message: 'overflow' }] }],
