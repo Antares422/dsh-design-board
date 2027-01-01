@@ -149,7 +149,7 @@ export function apply(ctx) {
   }), 'dsh-design-board: design-board-apple-style')
   ctx.effect(() => ctx.tools.register({
     name: 'design_preset',
-    description: 'Design Board 内置设计体系库（165 套预设，如 Airbnb、Linear、Apple 风格）。list 列出（可按名称/类别筛选），read 读取某套的 DESIGN.md / tokens.css / components.html / components.manifest.json。用户在看板里选了设计体系或要按某品牌风格做设计时用。',
+    description: 'Design Board 内置设计体系库（209 套预设，如 Airbnb、Linear、Apple 风格）。list 列出（可按名称/类别筛选），read 读取某套的 DESIGN.md / tokens.css / components.html / components.manifest.json。用户在看板里选了设计体系或要按某品牌风格做设计时用。',
     parameters: {
       type: 'object',
       additionalProperties: false,

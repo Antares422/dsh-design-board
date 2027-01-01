@@ -77,6 +77,270 @@
       "name": "SAP",
       "category": "Professional & Corporate",
       "description": "Enterprise system on white: two greys and one blue, quiet 60px chrome over a product tab rail."
+    },
+    {
+      "id": "algolia",
+      "name": "Algolia",
+      "category": "Developer Tools",
+      "description": "A midnight-navy enterprise SaaS system that alternates deep #000033 bands with pale grey content sections, sets every headline in tightly tracked Sora, and spends its electric-blue gradient only on filled calls to action."
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "category": "AI & LLM",
+      "description": "A quiet, editorial research-lab site on warm ivory paper, where a sans-bold lead phrase runs straight into a serif sentence, every control is a small oat-toned pill or tab, collage artwork carries all the color, and near-black bands frame the footer and the Institute pages."
+    },
+    {
+      "id": "basecamp",
+      "name": "Basecamp",
+      "category": "Productivity & SaaS",
+      "description": "A plain-spoken, document-like marketing system built on a rotating pastel canvas, a single blue action colour, and a yellow marker-pen highlight that does the work most brands hand to headlines. Type is a fully fluid Graphik scale with no fixed steps, surfaces are white sheets floating on tinted paper, and depth comes from stacked low-opacity shadow rings rather than borders. Two monospace faces handle attribution and controls, and the whole system carries a first-class dark mode in which the yellow marker flips to purple."
+    },
+    {
+      "id": "bitbucket",
+      "name": "Bitbucket",
+      "category": "Developer Tools",
+      "description": "Atlassian's code-hosting product told on a bright white canvas in one saturated blue, with soft-geometric Charlie Display headlines, pill-shaped CTAs, angled color bands that tilt the page rhythm, and hairline-bordered 20px cards that frame real product screenshots."
+    },
+    {
+      "id": "character",
+      "name": "Character.AI",
+      "category": "AI & LLM",
+      "description": "A quiet zinc-grey product shell where a single near-black pill carries every call to action, a rounded white sign-up card floats over a faded character video, and the company pages switch to square black story cards, a black footer and one pastel aurora wash, all set in the proprietary atHauss grotesque."
+    },
+    {
+      "id": "chase",
+      "name": "Chase",
+      "category": "Fintech & Crypto",
+      "description": "A high-trust consumer-banking system built on a single saturated Chase Blue, a deliberately separate \"open an account\" green, and Open Sans handling everything from 9 px legal disclosure to 42 px hero display. The aesthetic is functional, photography-anchored, regulator-conscious — modest 4-8 px radii, thin hairlines, restrained 4 px elevation, full-bleed brand-blue bands as the only visual rhythm. Densely informational by design."
+    },
+    {
+      "id": "circleci",
+      "name": "CircleCI",
+      "category": "Developer Tools",
+      "description": "A cool-grey developer-platform system that alternates pale #f4f6f9 bands with deep navy panels, sets light-weight Inter headlines against oversized Space Grotesk wordmarks, and reserves its signature mint-green pill for every call to action."
+    },
+    {
+      "id": "databricks",
+      "name": "Databricks",
+      "category": "Backend & Data",
+      "description": "An enterprise data platform site that alternates white and warm-stone bands with deep navy-teal sections, sets everything in DM Sans with DM Mono eyebrows and figures, and keeps every action square: a hot red fill for the one thing to do next, a navy fill for the alternative."
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "category": "AI & LLM",
+      "description": "A quiet research-lab front door built around one glass prompt box floating in a pale blue sky, thin geometric Montserrat headlines over DM Sans interface text, a single cobalt blue reserved for the send action, and a near-black Harness product page that inverts the same pill vocabulary."
+    },
+    {
+      "id": "deloitte",
+      "name": "Deloitte",
+      "category": "Professional & Corporate",
+      "description": "A conservative global-consultancy system built on charcoal navigation, photographic hero scrims, an Open Sans single-family typographic ladder, and a single decisive teal-blue accent used for every CTA, link, and divider. Designed to feel institutional, restrained, and unmistakably enterprise."
+    },
+    {
+      "id": "docker",
+      "name": "Docker",
+      "category": "Developer Tools",
+      "description": "A warm off-white developer site that alternates near-black and electric-blue bands with rounded 48px tops, sets everything in GT Planar and GT Standard with GT Mono for labels, and keeps every control to small 3px-cornered rectangles with a single blue fill for the primary action."
+    },
+    {
+      "id": "dribbble",
+      "name": "Dribbble",
+      "category": "Design & Creative",
+      "description": "A white, gallery-first marketplace set in Mona Sans, where near-black ink pills carry every action, a single pink marks search and highlighted words, lilac-tinted greys run the filters and badges, and an expanded Mona Sans with soft-shadow cards takes over the company story pages."
+    },
+    {
+      "id": "gamma",
+      "name": "Gamma",
+      "category": "Productivity & SaaS",
+      "description": "A dreamlike presentation-tool brand that travels from a starry navy night through bright sky gradients to a dusk footer, set in rounded ES Build display type over PP Mori text, with royal-blue and white pill buttons, frosted customer cards, deep-navy product showcase panels and a crisp white pricing grid."
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "category": "AI & LLM",
+      "description": "A signed-out AI chat shell on warm off-white, where a white left rail, one floating white prompt pill and a soft sky-blue glow carry the whole page, every control is a fully rounded pill, the only fill color is a pale sky blue on Sign in and Download, and Google blue is kept for text links."
+    },
+    {
+      "id": "ghost",
+      "name": "Ghost",
+      "category": "Editorial & Print",
+      "description": "A confident open-source publishing brand set in bold Inter, moving through white, slate, navy and near-black bands, with small black 6px buttons, a per-page accent (electric lime or hot pink) on the closing call to action, and full-bleed product frames that carry most of the color."
+    },
+    {
+      "id": "gitbook",
+      "name": "GitBook",
+      "category": "Developer Tools",
+      "description": "A bright, paper-white documentation brand where warm near-black pill buttons do the work, a single hot orange marks the key phrase of each headline, every badge and every mono eyebrow, and soft stone greys build hairline-bordered cards, framed product mockups and a quiet off-white closing band; pricing adds an orange-outlined featured column with a faint diagonal orange wash, and the demo page sets its form on an off-white rounded card."
+    },
+    {
+      "id": "gitlab",
+      "name": "GitLab",
+      "category": "Developer Tools",
+      "description": "A square-cornered, near-black and off-white enterprise system that alternates graphite bands with paper-white pricing grids, sets everything in GitLab Sans with a monospaced GitLab Mono voice for eyebrows and stats, and spends its color only on a purple-pink-orange gradient rendered as pixel dither."
+    },
+    {
+      "id": "jenkins",
+      "name": "Jenkins",
+      "category": "Developer Tools",
+      "description": "A plain, document-first open-source site on white, framed by a charcoal top bar and a saturated cerulean footer, where a Georgia serif wordmark and the butler mascot carry the personality and every action is a soft tinted pill of blue or slate instead of a solid fill."
+    },
+    {
+      "id": "langchain",
+      "name": "LangChain",
+      "category": "AI & LLM",
+      "description": "A near-black engineering site lit in pale ice blue, where ultra-light TWK Lausanne headlines meet a monospaced Aeonik Mono voice for every button, link and label, dark bands alternate with an ice-white product canvas, and thin sky-blue gradient frames, dot-matrix illustrations and agent-graph diagrams carry the technical atmosphere."
+    },
+    {
+      "id": "mckinsey",
+      "name": "McKinsey",
+      "category": "Professional & Corporate",
+      "description": "A flagship consulting brand built on a stark editorial foundation of light-weight oversized McKinsey Sans headlines, full-bleed photography, and razor-sharp zero-radius chrome, anchored by an electric-blue action color over a deep-navy and cool-gray neutral system that reads as authoritative, restrained, and unmistakably corporate."
+    },
+    {
+      "id": "midjourney",
+      "name": "Midjourney",
+      "category": "AI & LLM",
+      "description": "A two-faced system: a midnight-indigo landing page set in JetBrains Mono under a warped ASCII-art wordmark, with color-coded glass pill buttons, and a near-white app shell in DM Sans where a single vermilion splash marks the active route, the sign-up action and every link."
+    },
+    {
+      "id": "mixpanel",
+      "name": "Mixpanel",
+      "category": "Backend & Data",
+      "description": "A pale, hairline-ruled analytics brand set in Garnett, with graphite and soft-grey pill buttons, prismatic violet-to-coral light behind the product, and deep wine, pine and indigo chapters that carry pastel titles and frosted controls."
+    },
+    {
+      "id": "monday",
+      "name": "monday.com",
+      "category": "Productivity & SaaS",
+      "description": "A bright, status-driven Work OS aesthetic that pairs heavy Poppins display type and tight negative tracking with an electric-indigo primary CTA, a multi-status accent palette (working orange, stuck pink, done green, live yellow, marketing purple) and a generous spread of soft pastel callout cards over a clean white canvas."
+    },
+    {
+      "id": "netlify",
+      "name": "Netlify",
+      "category": "Developer Tools",
+      "description": "A warm off-white canvas of large rounded white stages, near-black Systemia headlines set tight, one electric-cyan pill for every primary action, IBM Plex Mono for small uppercase labels, and a teal-to-blue-to-violet gradient reserved for highlighted words, the featured pricing ring and the giant footer wordmark."
+    },
+    {
+      "id": "nuxt",
+      "name": "Nuxt",
+      "category": "Developer Tools",
+      "description": "A dark-native developer site on near-black neutrals, where Outfit display headlines, a single mint-green accent and hairline-ringed panels frame code windows, module and template catalogues, and long-form documentation in one consistent Nuxt UI kit."
+    },
+    {
+      "id": "palantir",
+      "name": "Palantir",
+      "category": "Backend & Data",
+      "description": "Palantir is enterprise software for governments, defense organizations, and industrial operators that ship software with consequence."
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "category": "Fintech & Crypto",
+      "description": "A monochrome-first marketing system where black ink and white canvas carry colossal PayPal Pro headlines at weight 900, and color arrives as full-bleed surface moments. sky-blue hero and ticker bands, a royal-blue statement band with giant type, and black media bands framing product photography. Actions are bordered pills (3px black ring at 32px radius, or full 1000px capsules), cards run 16-40px soft corners around photography, and the one warm note is a small yellow \"New\" badge with navy text."
+    },
+    {
+      "id": "planetscale",
+      "name": "PlanetScale",
+      "category": "Backend & Data",
+      "description": "A database site typeset like a plain-text manual, with one 16px monospace size on off-white, one-pixel boxes, ASCII diagrams and dotted rules, orange for actions, blue for links and yellow for announcements."
+    },
+    {
+      "id": "prisma",
+      "name": "Prisma",
+      "category": "Backend & Data",
+      "description": "A bright white developer-platform site built from soft-cornered white cards on a paper-grain canvas, near-black pill CTAs, Sora display type over Inter body copy, and a three-stripe prism of cyan, yellow and coral that appears only as accents: check marks, eyebrow dots, tinted card heads and a gradient rim."
+    },
+    {
+      "id": "ramp",
+      "name": "Ramp",
+      "category": "Fintech & Crypto",
+      "description": "A quiet, near-monochrome finance system on white and warm stone surfaces, set entirely in one regular-weight grotesque, where a single acid-lime fill marks every primary action and a charcoal fill marks every secondary one."
+    },
+    {
+      "id": "replit",
+      "name": "Replit",
+      "category": "Developer Tools",
+      "description": "A warm creation-tool brand set in tightly tracked Replit Diatype on cream, with a glowing prompt box, orange 8px actions, peach and coral bento tiles, huge-radius testimonial shapes and a quieter tinted pricing page."
+    },
+    {
+      "id": "retool",
+      "name": "Retool",
+      "category": "Developer Tools",
+      "description": "A warm charcoal-and-bone site with light Saans headlines, Px Grotesk labels, bone pill buttons, hairline grids, a bone prompt box in the hero, and iridescent glass artwork; library pages flip to bone with a sky-blue header."
+    },
+    {
+      "id": "sketch",
+      "name": "Sketch",
+      "category": "Design & Creative",
+      "description": "A calm, designer-first Mac brand that sets Reckless serif headlines over Inter on soft grey canvases, uses glossy black pills with pastel gradient halos for its key calls to action, and arranges product stories in 20px bento cards, sunlit pricing glass and quiet hairline feature grids."
+    },
+    {
+      "id": "snowflake",
+      "name": "Snowflake",
+      "category": "Backend & Data",
+      "description": "A bright enterprise site on white and cool-grey bands, where one sky blue carries every primary action, highlighted headline line and link, heavy Texta display type shouts in two-tone black and blue, pill buttons in uppercase sit beside softly shadowed white cards, and a deep navy footer closes every page."
+    },
+    {
+      "id": "squareup",
+      "name": "Square",
+      "category": "Fintech & Crypto",
+      "description": "A humanistic commerce platform that pairs a custom high-contrast display serif with confident geometric sans typography, anchored by Square Blue (#006aff) pill CTAs over alternating photography-led hero canvases and crisp white feature sections."
+    },
+    {
+      "id": "storybook",
+      "name": "Storybook",
+      "category": "Developer Tools",
+      "description": "A developer-tool site that opens on a midnight-navy home page lit by pink, orange and blue glows, then switches to bright white catalog and documentation pages built from thin zinc hairlines, Nunito Sans and a single sky-blue link color, with fully round pill controls throughout."
+    },
+    {
+      "id": "suno",
+      "name": "Suno",
+      "category": "Media & Consumer",
+      "description": "A dark, listening-room interface where ivory pill buttons and a light Editorial New serif sit on near-black, cover art supplies the color, and grainy gold, red and magenta auras glow behind the hero, the app section and the pricing header."
+    },
+    {
+      "id": "svelte",
+      "name": "Svelte",
+      "category": "Developer Tools",
+      "description": "A quiet, editorial framework site on near-white paper, where DM Serif Display headlines and Georgia prose read like a printed manual, Fira Sans runs the interface, a single burnt-orange red marks every link and active state, and controls are flat chips with a thicker bottom-right edge instead of filled buttons."
+    },
+    {
+      "id": "tailwindcss",
+      "name": "Tailwind CSS",
+      "category": "Developer Tools",
+      "description": "A white drafting sheet ruled with almost invisible lines, huge tightly tracked Inter headlines, ghosted utility classes in Plex Mono between the lines, small black pills, sky, pink and fuchsia labels, isometric line drawings and dark code windows."
+    },
+    {
+      "id": "threads",
+      "name": "Threads",
+      "category": "Social & Messaging",
+      "description": "A monochrome, content-first social shell set in the platform system face on white, where a black pill-cornered Log in button, hairline-divided post rows inside one rounded 640px column, a grey sign-in panel and a hand-drawn yellow trending marker carry the whole brand."
+    },
+    {
+      "id": "todoist",
+      "name": "Todoist",
+      "category": "Productivity & SaaS",
+      "description": "A calm, warm productivity brand on an off-white page, with Graphik semibold headlines, Inter copy, a single tactile red action with a peach lip, pastel tinted tiles and tabs, serif italic testimonials and peach closing bands."
+    },
+    {
+      "id": "v0",
+      "name": "v0",
+      "category": "AI & LLM",
+      "description": "A near-monochrome product site on an off-white canvas, where a single prompt box carries the home page, Geist headlines run with tight negative tracking, every surface is a white panel edged by a faint hairline, and the only filled color is a near-black pill or square-cornered button."
+    },
+    {
+      "id": "vite",
+      "name": "Vite",
+      "category": "Developer Tools",
+      "description": "A dark, ruled marketing page where a near-black canvas is sliced into hairline-framed cells, a grainy electric-violet texture carries every moment of color, and APK Protocol headlines sit over quiet Inter copy; behind it, a crisp white VitePress documentation shell with one deep violet for every link and active state."
+    },
+    {
+      "id": "ysl",
+      "name": "Saint Laurent",
+      "category": "E-Commerce & Retail",
+      "description": "A severe black-on-white luxury storefront where the interface all but disappears behind photography, set entirely in small uppercase Helvetica, with square-cornered black buttons, hairline underlined form fields, and product packshots floating on a soft warm-grey tile."
     }
   ]
 }

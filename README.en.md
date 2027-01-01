@@ -9,13 +9,13 @@
 
 **Give DeepSeek Harness a built-in design canvas.**
 
-Pick a style from 165 built-in design systems, describe what you need, and an interactive page opens right in the sidebar canvas. Refine a single direction or compare multiple options side by side; when something feels off, click or marquee-select the element directly on the canvas with a quick note — no browser tab juggling, no annotated screenshots.
+Pick a style from 209 built-in design systems, describe what you need, and an interactive page opens right in the sidebar canvas. Refine a single direction or compare multiple options side by side; when something feels off, click or marquee-select the element directly on the canvas with a quick note — no browser tab juggling, no annotated screenshots.
 
 ![dsh-design-board demo](docs/assets/demo.gif)
 
 ## Features
 
-- **165 Built-in Design Systems**: Includes Apple, Linear, Airbnb, Stripe, Notion, Vercel, and more, each with full design specs, CSS tokens, and reference components. Pick a style from the top-right drawer and the agent builds directly to that spec; defaults to Apple style when unspecified.
+- **209 Built-in Design Systems**: Includes Apple, Linear, Airbnb, Stripe, Notion, Vercel, and more, each with full design specs, CSS tokens, and reference components. Pick a style from the top-right drawer and the agent builds directly to that spec; defaults to Apple style when unspecified.
 - **Side-by-Side Infinite Canvas**: Renders agent-generated interactive HTML prototypes live in the right sidebar with zoom slider, keyboard zoom, multi-page tabs, and full-screen view.
 - **Direct DOM Picking & Notes**: Click or marquee-select elements inside any frame and drop text notes. Exact CSS selectors and annotations are injected automatically on the next turn so the agent updates the frame in place.
 - **Live Play Mode & Theme Toggle**: Switch to Play mode to interact with controls directly, and toggle light or dark theme per frame.
@@ -24,8 +24,8 @@ Pick a style from 165 built-in design systems, describe what you need, and an in
 
 ## Screenshots
 
-### 165 Built-in Design Systems
-![165 built-in design systems](docs/assets/presets.jpg)
+### 209 Built-in Design Systems
+![209 built-in design systems](docs/assets/presets.jpg)
 
 ### Side-by-Side Comparison
 ![Side-by-side comparison](docs/assets/canvas-compare.jpg)

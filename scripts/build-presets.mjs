@@ -4,10 +4,11 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { renderPage, splitPage } from '../src/presetPage.js'
 
 const SRC = process.argv[2] || join(homedir(), '.agents/opendesign-presets')
-const OUT = new URL('../presets/', import.meta.url).pathname
+const OUT = fileURLToPath(new URL('../presets/', import.meta.url))
 const FILES = ['DESIGN.md', 'tokens.css', 'components.html', 'components.manifest.json']
 
 const CATEGORY_ZH = {
@@ -83,7 +84,7 @@ let generatedManifests = 0
 
 const index = JSON.parse(readFileSync(join(SRC, 'index.json'), 'utf8'))
 // presets-extra/：OpenDesign 没收、由 build-extra-presets.mjs 补的几套（getdesign 的 DESIGN.md）
-const EXTRA = new URL('../presets-extra/', import.meta.url).pathname
+const EXTRA = fileURLToPath(new URL('../presets-extra/', import.meta.url))
 const extraIds = new Set()
 if (existsSync(join(EXTRA, 'index.json'))) {
   for (const s of JSON.parse(readFileSync(join(EXTRA, 'index.json'), 'utf8')).systems) {
@@ -241,7 +242,7 @@ for (const e of entries) {
 }
 console.log(`合成缺页 ${synthesized} 页，生成 manifest ${generatedManifests} 个`)
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(entries))
-writeFileSync(new URL('../src/presets.json', import.meta.url).pathname, JSON.stringify(entries))
-writeFileSync(new URL('../src/presetPages.json', import.meta.url).pathname, JSON.stringify({ templates, blobs, pages }))
+writeFileSync(new URL('../src/presets.json', import.meta.url), JSON.stringify(entries))
+writeFileSync(new URL('../src/presetPages.json', import.meta.url), JSON.stringify({ templates, blobs, pages }))
 console.log(`页面模板 ${templates.length} 个，还原失败 ${roundTripFailures} 个`)
 console.log(`${entries.length} 套预设 → presets/，类别 ${new Set(entries.map(e => e.category)).size} 个`)

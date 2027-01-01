@@ -160,7 +160,7 @@ grep -n 'src="[^hd/#]\|href="[^h#]' *.html      # 不应有相对路径的资源
 
 ## 默认风格
 
-用户消息里带 `<design-preset id="…" name="…"/>`（看板里选了设计体系）时，必须按它做：调工具 `design_preset`（`action:"read"`, `id`）依次读 `design`（DESIGN.md，视觉意图和禁忌）、`tokens`（tokens.css，把 `:root` 块原样贴进每个帧的第一个 `<style>`，之后一律用 `var(--*)`），再读 `components`（components.html，该体系自己的参考页：按钮、卡片、导航、章节节奏都照它的结构和类名写，不要凭印象自创）。读完再动手，开工前用一两句话说清这套的几条关键规则（主色用在哪、字重字距、圆角、禁忌）。字体栈里的专有字体（如 SF Pro）网页上不一定装了：保留原栈，前面补 `-apple-system, system-ui`，末尾补 `"PingFang SC", "Microsoft YaHei"` 以免中文掉成宋体。用户想看内置的 165 套设计体系，调 `action:"list"`（可带 `query` 按名称/类别筛）。
+用户消息里带 `<design-preset id="…" name="…"/>`（看板里选了设计体系）时，必须按它做：调工具 `design_preset`（`action:"read"`, `id`）依次读 `design`（DESIGN.md，视觉意图和禁忌）、`tokens`（tokens.css，把 `:root` 块原样贴进每个帧的第一个 `<style>`，之后一律用 `var(--*)`），再读 `components`（components.html，该体系自己的参考页：按钮、卡片、导航、章节节奏都照它的结构和类名写，不要凭印象自创）。读完再动手，开工前用一两句话说清这套的几条关键规则（主色用在哪、字重字距、圆角、禁忌）。字体栈里的专有字体（如 SF Pro）网页上不一定装了：保留原栈，前面补 `-apple-system, system-ui`，末尾补 `"PingFang SC", "Microsoft YaHei"` 以免中文掉成宋体。用户想看内置的 209 套设计体系，调 `action:"list"`（可带 `query` 按名称/类别筛）。
 
 用户没指定风格时，默认按 Apple 的视觉语言设计：**加载技能 `design-board-apple-style`**，并调 `design_preset`（`id: "apple"`）读取 `tokens` 与 `components`（克制留白、纯黑与 `#f5f5f7` 浅灰交替章节节奏、SF Pro 紧凑排版层级、`#0071e3` 单一苹果蓝强调色、胶囊按钮与高对比度卡片规范）。
 
