@@ -3,7 +3,7 @@ import { Icon } from './icons.jsx'
 import presets from './presets.json'
 import { ARTIFACTS, pageHtml } from './pagesOf.js'
 import { ScaledFrame } from './ScaledFrame.jsx'
-import { BORDER, BRAND, BRAND_ACTIVE, FG2, FLOAT, ICON_BUTTON, DISPLAY, PRIMARY, ROUND, tint } from './theme.js'
+import { BORDER, BRAND, BRAND_ACTIVE, FG2, FLOAT, ICON_BUTTON, DISPLAY, PRIMARY, REPO_URL, ROUND, tint } from './theme.js'
 
 const ALL = '全部'
 const byId = new Map(presets.map(p => [p.id, p]))
@@ -323,15 +323,24 @@ export function PresetPicker({ value, onChange, onClose }) {
               <div ref={previewRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', padding: '0 clamp(16px, 3vw, 28px) clamp(16px, 2.5vw, 24px)' }}>
                 <Preview preset={focus} showHeader={false} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, padding: '12px clamp(16px, 3vw, 28px)', borderTop: '0.5px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1))' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '8px clamp(16px, 3vw, 28px)', borderTop: '0.5px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1))' }}>
+                <a
+                  href={REPO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="dsb-star-link"
+                >
+                  <Icon name="star" size={13} />
+                  <span>觉得好用？GitHub 给个 Star</span>
+                </a>
                 <button
                   type="button" disabled={focus.id === value}
                   onMouseDown={(e) => e.preventDefault()}
                   style={{
                     ...ICON_BUTTON,
                     flex: 'none',
-                    height: 34,
-                    padding: '0 20px',
+                    height: 32,
+                    padding: '0 18px',
                     fontSize: 13,
                     fontWeight: 500,
                     background: focus.id === value

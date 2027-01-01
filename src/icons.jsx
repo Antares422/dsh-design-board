@@ -25,6 +25,7 @@ const PATHS = {
   edit: 'M4 20l4-1 11-11a2.1 2.1 0 00-3-3L5 16zM14 6l3 3',
   folder: 'M3 7h7l2 2h9v10H3z',
   warning: 'M12 3L2.8 20h18.4L12 3zM12 9v5M12 17h.01',
+  star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.9z',
 }
 
 export function Icon({ name, size = 18 }) {

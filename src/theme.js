@@ -7,6 +7,7 @@ export const CANVAS = 'var(--dsb-canvas)'
 export const FG2 = 'var(--dsb-muted)'
 export const BORDER = 'var(--dsb-hair)'
 export const DISPLAY = 'var(--dsb-display)'
+export const REPO_URL = 'https://github.com/Antares422/dsh-design-board'
 
 /** 胶囊：按钮、药丸形控件统一用这个圆角。 */
 export const PILL = 980

@@ -82,7 +82,7 @@ On DSH Desktop, install through **Plugins -> Add plugin** inside the app so it t
 
 ## Privacy & Security
 
-Everything runs 100% locally inside your DSH instance with zero telemetry, no external requests, and no accounts required. Full source code is auditable and covered by 136 unit tests in CI.
+Everything runs 100% locally inside your DSH instance with zero telemetry, no external requests, and no accounts required. Full source code is auditable and covered by 148 unit tests in CI.
 
 ## Development
 

@@ -21,7 +21,7 @@ import { useFrames } from './useFrames.js'
 import { splitFrames } from './validate.js'
 import { scanDesignDirs } from './scan.js'
 import { resolveSessionDesignPhase } from './sessionDesign.js'
-import { BORDER, BRAND, BRAND_ACTIVE, CANVAS, DOCK, FG2, FLOAT, ICON_BUTTON, PILL, ROUND, SELECT, DISPLAY, tint } from './theme.js'
+import { BORDER, BRAND, BRAND_ACTIVE, CANVAS, DOCK, FG2, FLOAT, ICON_BUTTON, PILL, REPO_URL, ROUND, SELECT, DISPLAY, tint } from './theme.js'
 
 const nodeTypes = { frame: FrameNode, note: NoteNode }
 const noop = () => {}
@@ -81,6 +81,17 @@ export const OVERRIDE_CSS = `
   background: light-dark(#e8e8ee, rgba(255, 255, 255, 0.13));
 }
 .dsb-topbar-pill:active { transform: scale(0.97); }
+.dsb-star-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--dsb-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+.dsb-star-link:hover { color: var(--dsb-ink); }
 .dsb-topbar-pill[data-open="true"] {
   background: light-dark(#ffffff, #3a3a3e);
   color: var(--dsb-primary);
@@ -483,7 +494,20 @@ export function DirectoryPickerView({ state, open, onCreateNew }) {
   return (
     <div className="dsb-root dsb-dir-page" style={{ position: 'relative', height: '100%', overflowY: 'auto', padding: 24, boxSizing: 'border-box' }}>
       <div>
-        <h1 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 26, fontWeight: 600, lineHeight: '32px', letterSpacing: '-0.022em' }}>设计目录</h1>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <h1 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 26, fontWeight: 600, lineHeight: '32px', letterSpacing: '-0.022em' }}>设计目录</h1>
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="在 GitHub 上给个 Star"
+            className="dsb-topbar-pill"
+            style={{ flex: 'none', textDecoration: 'none' }}
+          >
+            <Icon name="star" size={14} />
+            <span>Star</span>
+          </a>
+        </div>
         {state.status === 'loading' && (
           <div role="status" style={{ ...FLOAT, marginTop: 18, borderRadius: 16, boxShadow: 'none', padding: '28px 20px', color: FG2, fontSize: 13, lineHeight: '20px' }}>正在读取…</div>
         )}
